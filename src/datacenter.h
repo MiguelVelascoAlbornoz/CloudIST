@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 #include <sys/types.h>
-
+#include "../client/ConnectionParser.h"
 #include "resources.h"
 #include "constants.h"
 #include "filesystem.h"
@@ -91,6 +91,21 @@ typedef struct DataCenter {
 } DataCenter;
 
 
+/**
+ * @brief
+ * Bloqueia o thread ate recever uma mensagem do client dado.
+ * Caso a mensagem esteja corrupta, o read falhe ou o cliente fica desconectado solicita o fecho de sessão do cliente
+ * @param client
+ * @return Devolve o opcode da mensagem
+ */
+int waitForClientMessage(Client* client);
+/**
+ * @details
+ * Esta função bloqueia a thread e apenas termina a chamada quando o cliente fica conectado com sucesso.
+ * Abrem-se os files descriptores de resposta e request com o cliente
+ * @param client Cliente que fica inicializado quando a conecção é realizada
+ */
+void waitForConnection(DataCenter* dc,Resources* res,Client* client);
 /**
  * Initializes a Data Center.
  *

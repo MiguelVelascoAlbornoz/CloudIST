@@ -44,7 +44,7 @@ void print_vm(char * vm_id, char * vm_type_id, size_t server_id, char vm_state) 
 }
 
 
-int createClientFifos(const char* req_pipe_path,const char* resp_pipe_path,Client *client)
+int createClientFifos(const char* req_pipe_path,const char* resp_pipe_path)
 {
     //Caso o o processo do cliente tenha acabado sem fazer unlink
     unlink(req_pipe_path);
@@ -101,7 +101,7 @@ void closeClientPipes(Client *client)
 int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char const* server_pipe_path,Client *client) {
     //Assume-se que o pipe para registar clientes do lado do servidor ja existe.
     //Tambem que o server tem algum open no registo á espera de alguem se conectar.
-    if (!createClientFifos(req_pipe_path,resp_pipe_path,client)) return 1;
+    if (!createClientFifos(req_pipe_path,resp_pipe_path)) return 1;
 
     int server_fd = open(server_pipe_path, O_WRONLY);
 

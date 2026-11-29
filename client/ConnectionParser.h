@@ -1,19 +1,44 @@
 #ifndef CONNECTION_PARSER__H
 #define CONNECTION_PARSER__H
+#include <stddef.h>
 
+#ifndef CLOUDIST_SERVER
+#include "common.h"
+#endif
+
+//Opcodes
 #define CONNECT_OP_CODE 1
-#define CONNECT_REQUEST_SIZE sizeof(char)+FIFO_NAME_MAX_SIZE*2+sizeof(unsigned int)
-#define CONNECT_RESPONSE_SIZE sizeof(char)+sizeof(size_t)*3 + sizeof(double)
 #define DISCONNECT_OP_CODE 2
 #define DEFINE_OP_CODE 3
 #define RESERVE_OP_CODE 4
 #define RUN_OP_CODE 5
 #define LIST_OP_CODE 6
-#define FIFO_NAME_MAX_SIZE 40
 
-/**
- * connected = 1 if connected to server, 0 otherwise
- */
+//Constantes
+#define FIFO_NAME_MAX_SIZE 40
+#define VM_TYPE_ID_MAX_SIZE 40
+#define RESERVATION_ID_MAX_SIZE 40
+#define VM_ID_MAX_SIZE 44
+#define PATH_MAX_SIZE 1024
+#define OPERATIONS_COUNT 6
+
+//Tamanho dos resquest e das respostas
+#define CONNECT_REQUEST_SIZE (sizeof(char) + FIFO_NAME_MAX_SIZE * 2 + sizeof(unsigned int))
+#define CONNECT_RESPONSE_SIZE (sizeof(char) + sizeof(size_t) * 3 + sizeof(double))
+#define DEFINE_REQUEST_SIZE (sizeof(char) + VM_TYPE_ID_MAX_SIZE + PATH_MAX_SIZE * 2 + sizeof(size_t) * 2 + sizeof(double))
+#define RUN_REQUEST_SIZE (sizeof(char) + RESERVATION_ID_MAX_SIZE)
+
+//Variam dependendo do numero de elementos
+#define LIST_RESPONSE_HEADER_SIZE (sizeof(char) + sizeof(size_t))
+#define LIST_ITEM_SIZE (VM_ID_MAX_SIZE + VM_TYPE_ID_MAX_SIZE + sizeof(int) + sizeof(size_t) + sizeof(char))
+#define LIST_RESPONSE_SIZE(n) (LIST_RESPONSE_HEADER_SIZE + (n) * LIST_ITEM_SIZE)
+#define RESERVE_REQUEST_HEADER_SIZE (sizeof(char) + RESERVATION_ID_MAX_SIZE + sizeof(size_t))
+#define RESERVE_ITEM_SIZE (VM_TYPE_ID_MAX_SIZE + sizeof(size_t) * 2)
+#define RESERVE_REQUEST_SIZE(n) (RESERVE_REQUEST_HEADER_SIZE + (n) * RESERVE_ITEM_SIZE)
+#define RESULT_RESPONSE_SIZE (sizeof(char))
+#define OPCODE_REQUEST_SIZE (sizeof(char))
+
+/** connected = 1 if connected to server, 0 otherwise */
 typedef struct Client
 {
  int req_fd;
@@ -22,32 +47,127 @@ typedef struct Client
  unsigned int id;
 } Client;
 
-/**
- * @brief
- * Mete a data toda necessaria no buffer com a ordem dada: (char) OP_CODE=1 | (char[]) req_pipe_path | (char[]) resp_pipe_path | client_id
- * Garante que a memoria nao utilizada fica inicializada com \0
- * @param buffer Deve garantir-se que permite a escrita de CONNECT_REQUEST_SIZE bytes
- * @param req_pipe_path Deve garantir-se que permite a leitura de FIFO_NAME_MAX_SIZE bytes
- * @param resp_pipe_path Deve garantir-se que permite a leitura de FIFO_NAME_MAX_SIZE bytes
- */
-void encodeConnectionRequest(char buffer[CONNECT_REQUEST_SIZE],const char req_pipe_path[FIFO_NAME_MAX_SIZE],const char resp_pipe_path[FIFO_NAME_MAX_SIZE], unsigned int client_id);
+
+/** Uma VM na resposta do list */
+typedef struct VMInfo
+{
+ char vm_id[VM_ID_MAX_SIZE];
+ char vm_type_id[VM_TYPE_ID_MAX_SIZE];
+ int client_id;
+ size_t server_id;
+ char vm_state;
+} VMInfo;
 
 /**
  * @brief
- * Decodifica a requisicao dada pelo cliente, considera-se que vem no seguinte formato: (char[]) req_pipe_path | (char[]) resp_pipe_path | client_id
- * @param buffer Deve garantir que permite a leitura de CONNECT_REQUEST_SIZE bytes, não deve conter o opcode
+ * Mandar do cliente ao server
  */
-void decodeConnectionRequest(const char buffer[CONNECT_REQUEST_SIZE],char req_pipe_path[FIFO_NAME_MAX_SIZE],char resp_pipe_path[FIFO_NAME_MAX_SIZE],unsigned int* client_id)
+void encodeConnectionRequest(char buffer[CONNECT_REQUEST_SIZE], const char req_pipe_path[FIFO_NAME_MAX_SIZE], const char resp_pipe_path[FIFO_NAME_MAX_SIZE], unsigned int client_id);
+/**
+ * @brief
+ * Receber no server
+ * O opcode nao deve estar no buffer
+ */
+void decodeConnectionRequest(const char buffer[CONNECT_REQUEST_SIZE - 1], char req_pipe_path[FIFO_NAME_MAX_SIZE], char resp_pipe_path[FIFO_NAME_MAX_SIZE], unsigned int* client_id);
+/**
+ * @brief
+ * Mandar do server ao cliente
+ */
+void encodeConnectionResponse(char buffer[CONNECT_RESPONSE_SIZE], char result, size_t num_servers, size_t ram, size_t disk, double cpus);
+/**
+ * @brief
+ * Recerber no cliente
+ */
+void decodeConnectionResponse(const char buffer[CONNECT_RESPONSE_SIZE], char* result, size_t* num_servers, size_t* ram, size_t* disk, double* cpus);
+
 
 /**
-* @brief
- * Deodifica a resposta dada pelos servidor, considera-se que vem no seguinte formato:  (char) result | (size_t) num_servers | (size_t) ram | (size_t) disk | (double) cpus
+ * @brief
+ * Mete o pedido no buffer com o formato (char) OP_CODE=3 | (char[]) id | (char[]) input_folder | (char[]) exec_path | (size_t) ram | (size_t) disk | (double) cpu
+ * Mandar do cliente ao server
  */
-void decodeConnectionResponse(char buffer[CONNECT_RESPONSE_SIZE], char* result, size_t* num_servers, size_t* ram, size_t* disk, double* cpus);
+void encodeDefineRequest(char buffer[DEFINE_REQUEST_SIZE], const char id[VM_TYPE_ID_MAX_SIZE], const char input_folder[PATH_MAX_SIZE], const char exec_path[PATH_MAX_SIZE], size_t ram, size_t disk, double cpu);
 
 /**
- *
- * @param buffer Deve garantir-se a escrita em CONNEC_RESPONSE_SIZE bytes
+ * @brief
+ * Mandar receber no server
+ * O Opcode nao deve estar no buffer
+ * Decodifica o pedido dado pelo cliente no formato (char[]) id | (char[]) input_folder | (char[]) exec_path | (size_t) ram | (size_t) disk | (double) cpu
  */
-void encodeConnectionResponse(char buffer[CONNECT_RESPONSE_SIZE],char result, size_t num_servers, size_t ram, size_t disk, double cpus);
+void decodeDefineRequest(const char buffer[DEFINE_REQUEST_SIZE - 1], char id[VM_TYPE_ID_MAX_SIZE], char input_folder[PATH_MAX_SIZE], char exec_path[PATH_MAX_SIZE], size_t* ram, size_t* disk, double* cpu);
+
+
+/**
+ * @brief
+ * Mete o cabecalho do pedido com o formato (char) OP_CODE=4 | (char[]) reservation_id | (size_t) items_count
+ * Os items sao escritos a seguir, um a um, com encodeReserveItem.
+ * Mandar do cliente ao server
+ */
+void encodeReserveRequestHeader(char buffer[RESERVE_REQUEST_HEADER_SIZE], const char reservation_id[RESERVATION_ID_MAX_SIZE], size_t items_count);
+
+/**
+ * @brief
+ * Mete um item no buffer com o formato (char[]) vm_type_id | (size_t) amount | (size_t) server_id
+ * Mandar do cliente ao server
+ */
+void encodeReserveItem(char buffer[RESERVE_ITEM_SIZE], const ReservationItem* item);
+
+/**
+ * @brief
+ * Decodifica o cabecalho do pedido com o formato (char[]) reservation_id | (size_t) items_count
+ * O servidor le primeiro este cabecalho e depois items_count * RESERVE_ITEM_SIZE bytes.
+ * O Opcode nao deve estar no buffer
+ * Receber no server
+ */
+void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 1], char reservation_id[RESERVATION_ID_MAX_SIZE], size_t* items_count);
+
+/**
+ * @brief
+ * Obtem apenas um item.
+ * Receber no server
+ */
+void decodeReserveItem(const char buffer[RESERVE_ITEM_SIZE], ReservationItem* item);
+
+
+/**
+ * @brief
+ * Mete o pedido no buffer com o formato (char) OP_CODE=5 | (char[]) reservation_id
+ * Mandar do cliente ao server
+ */
+void encodeRunRequest(char buffer[RUN_REQUEST_SIZE], const char reservation_id[RESERVATION_ID_MAX_SIZE]);
+
+/**
+ * @brief
+ * Decodifica a mensagem mandada pelo cliente no server
+ * O OP_CODE nao deve estar no buffer
+ */
+void decodeRunRequest(const char buffer[RUN_REQUEST_SIZE - 1], char reservation_id[RESERVATION_ID_MAX_SIZE]);
+
+
+/**
+ * @brief
+ * Mete o cabecalho da resposta no buffer com o (char) result | (size_t) num_vms
+ * As VMs sao escritas a seguir, uma a uma, com encodeListItem.
+ * Mandar do server ao cliente
+ */
+void encodeListResponseHeader(char buffer[LIST_RESPONSE_HEADER_SIZE], char result, size_t num_vms);
+
+/**
+ * @brief Mete uma VM no buffer com o formato (char[]) vm_id | (char[]) vm_type_id | (int) client_id | (size_t) server_id | (char) vm_state
+ * Mandar do server ao cliente
+ */
+void encodeListItem(char buffer[LIST_ITEM_SIZE], const VMInfo* vm);
+
+/**
+ * @brief
+ * Decodifica a resposta mandada pelo server no cliente (apenas o cabeçalho)
+ * O cliente le primeiro este cabecalho e depois num_vms * LIST_ITEM_SIZE bytes.
+ */
+void decodeListResponseHeader(const char buffer[LIST_RESPONSE_HEADER_SIZE], char* result, size_t* num_vms);
+
+/** @brief
+ * Decodificar do algo mandado pelo server no cliente
+ * */
+void decodeListItem(const char buffer[LIST_ITEM_SIZE], VMInfo* vm);
+
 #endif

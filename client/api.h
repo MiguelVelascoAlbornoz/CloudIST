@@ -2,7 +2,7 @@
 #define API__H
 
 #include <stddef.h>
-
+#include "ConnectionParser.h"
 #include "common.h"
 #include "parser.h"
 
@@ -28,7 +28,7 @@ typedef enum {
  * -> 1 Se occorreu algum problema durante a criação dos fifos
  * -> 0  Se foram criados os novos fifos
  */
-int createClientFifos(const char* req_pipe_path,const char* resp_pipe_path,Client *client);
+int createClientFifos(const char* req_pipe_path,const char* resp_pipe_path);
 
 /// Connects to an CloudIst server.
 /// @param req_pipe_path Path to the name pipe to be created for requests.

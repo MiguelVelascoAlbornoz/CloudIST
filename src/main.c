@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -64,13 +65,22 @@ int main(int argc, char **argv){
 		fifoPath = FIFO_PATH;
 		localCoresCount = LOCAL_CORES_AVAILABLES;
 		maxClients = MAX_THREADS;
+	if (mkdir("/tmp/CloudIST", 0777) < 0 && errno != EEXIST) //Criação do path caso nao exista
+	{
+		printf("%d\n",errno);
+		fprintf(stderr,"Erro na criação do path do fifo");
+		return 1;
+	}
 	#endif
 
 	//Make fifo
 	unlink(fifoPath);
+
 	if (mkfifo(fifoPath, 0777)<0)
 	{
 		fprintf(stderr, "Erro na criação do fifo.\n");
+		unlink(fifoPath);
+		return 1;
 	}
 
 	Resources resources = {
@@ -85,12 +95,13 @@ int main(int argc, char **argv){
 	dc.fifoPath = fifoPath;
 	if(datacenter_configure(&dc, servers, &resources) != 0){
 		fprintf(stderr, "Failed to configure Data Center.\n");
+		unlink(fifoPath);
 		return 1;
 	}
 
 
-
-	waitForConnection();
+	Client client = {-1,-1,0,-1};
+	waitForConnection(&dc,&resources,&client);
 	//process_fd(STDIN_FILENO, &dc);
 
 	//Sistema para mostrar que o thread nao esta "morto"

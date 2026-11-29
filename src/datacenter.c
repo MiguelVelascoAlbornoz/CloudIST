@@ -1,7 +1,8 @@
+
 #include "datacenter.h"
 #include "datacenter_utils.h"
 #include "utils/vector.h"
-#include "../client/ConnectionParser.h"
+
 
 #include <dirent.h>
 #include <stdio.h>
@@ -32,11 +33,7 @@ void datacenter_init(DataCenter *dc) {
 }
 
 
-/**
- * @details
- * Esta função bloqueia a thread e apenas termina a chamada qua
- * @param client Cliente que fica inicializado quando a conecção é realizada
- */
+
 void waitForConnection(DataCenter* dc,Resources* res,Client* client)
 {
   while (1)
@@ -89,6 +86,7 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
     }
     close(register_fd);
     //Podemos liberar ao server
+
     client->req_fd = req_fd;
     client->resp_fd = resp_fd;
     client->id = client_id;
@@ -97,6 +95,22 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
   }
 }
 
+int waitForClientMessage(Client* client){
+  int opcode;
+  int bytes;
+  // se um signal interromper o read, tenta outra vez
+  do {
+    bytes = read(client->req_fd, &opcode, 1);
+  } while (bytes < 0 && errno == EINTR);
+
+  if (bytes <= 0)
+  {
+    if (bytes < 0) fprintf(stderr,"Cliente com o id %d desconectado (read fail)\n",client->id);
+    return DISCONNECT_OP_CODE;
+  }
+  if (opcode < 1 || opcode > OPERATIONS_COUNT) return DISCONNECT_OP_CODE;
+  return opcode;
+}
 
 void datacenter_destroy(DataCenter *dc) {
   pthread_mutex_destroy(&dc->threadCreationMutex);
@@ -137,7 +151,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
       return 1;
     }
   }
-  if (num_servers == 0 || resources->ram == 0 || resources->disk == 0 || resources->cpu <= 0.0 || !path_exists(resources->inputDir)) {
+  if (num_servers == 0 || resources->ram == 0 || resources->disk == 0 || resources->cpu <= 0.0 ) {
     fprintf(stderr, "Invalid configuration values.\n");
     return 1;
   }
@@ -149,7 +163,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
   pthread_mutex_init(&dc->threadCreationMutex, NULL);
   pthread_mutex_init(&dc->lock,NULL);
   pthread_cond_init(&dc->cond,NULL);
-  Vector configFiles;//Deve conter os nomes dos ficheiros .config no diretorio especificado ordenados em ordem alfabetica
+  /*Vector configFiles;//Deve conter os nomes dos ficheiros .config no diretorio especificado ordenados em ordem alfabetica
   if (!list_config_files(resources->inputDir,&configFiles))
   {
     fprintf(stderr, "Falhou a obtenção de ficheiros config\n");
@@ -164,7 +178,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
     char* path = (char*)getAtVector(&configFiles, i);
     printf("%s\n",path);
   }
-  #endif
+  #endif*/
 
   //Uma vez t\odo certo podemos inicializar as variaveis e carregar os config files
   for (size_t i = 0; i < num_servers; i++) {
@@ -178,7 +192,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
   dc->num_servers = num_servers;
   dc->configured = 1;
 
-  if (askDataCenterThread(dc,&dc->waitThread,waitingThread,dc) <= 0) {
+  /*if (askDataCenterThread(dc,&dc->waitThread,waitingThread,dc) <= 0) {
     fprintf(stderr, "Falhou a criação de um thread necessario para a execução d eum programa\n");
     datacenter_destroy(dc);
     destroyVector(&configFiles);
@@ -186,7 +200,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
   }
 
   datacenterLoadConfigFiles(dc,&configFiles,resources->inputDir);
-  destroyVector(&configFiles);
+  destroyVector(&configFiles);*/
 
 
   return 0;
