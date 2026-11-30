@@ -57,7 +57,8 @@ void processClientMessage(DataCenter* dc, Client* client, int opcode)
       {
         printf("VM successfully defined!\n");
       }
-      if (write_all(client->resp_fd, &defineResult, 1) != 0)
+      char res = defineResult ? 1 : 0;
+      if (write_all(client->resp_fd, &res, 1) != 0)
       {
         //fechar sessao
       }
@@ -139,9 +140,9 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
 }
 
 int waitForClientMessage(Client* client){
-  int opcode = 0;
+  char opcode = 0;
 
-  if (read_all(client->req_fd, &opcode, sizeof(int)) != 1)
+  if (read_all(client->req_fd, &opcode, sizeof(char)) != 1)
   {
     fprintf(stderr,"Cliente com o id %d desconectado (read fail)\n",client->id);
     return DISCONNECT_OP_CODE;

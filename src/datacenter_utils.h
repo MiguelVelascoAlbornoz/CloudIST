@@ -68,6 +68,13 @@ int reservation_commit(DataCenter *dc, Reservation *reservation);
 Reservation *find_pending_reservation(DataCenter *dc, const char *reservation_id);
 
 /**
+ * @brief
+ * Esta função lé do file descriptor do cliente para criar o vmtype.
+ * @return 1 caso o vmtype tenha sido formado corretamente, 0 caso tenham havido erros com a leitura do pipe
+ */
+int processDefine(Client *client, VMType *vmtype);
+
+/**
  * Frees every VM allocated to the reservation, returns their resources to the
  * corresponding hosting servers, removes them from each server's hosted VM
  * list, and finally removes the reservation from the Data Center reservation
