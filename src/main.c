@@ -65,23 +65,10 @@ int main(int argc, char **argv){
 		fifoPath = FIFO_PATH;
 		localCoresCount = LOCAL_CORES_AVAILABLES;
 		maxClients = MAX_THREADS;
-	if (mkdir("/tmp/CloudIST", 0777) < 0 && errno != EEXIST) //Criação do path caso nao exista
-	{
-		printf("%d\n",errno);
-		fprintf(stderr,"Erro na criação do path do fifo");
-		return 1;
-	}
+
 	#endif
 
-	//Make fifo
-	unlink(fifoPath);
 
-	if (mkfifo(fifoPath, 0777)<0)
-	{
-		fprintf(stderr, "Erro na criação do fifo.\n");
-		unlink(fifoPath);
-		return 1;
-	}
 
 	Resources resources = {
     .ram = ram,
@@ -98,10 +85,30 @@ int main(int argc, char **argv){
 		unlink(fifoPath);
 		return 1;
 	}
-
-
+	//Make fifo
+	unlink(fifoPath);
+	if (mkdir(CLOUDIST_ROOT, 0777) < 0 && errno != EEXIST) //Criação do path caso nao exista
+	{
+		printf("%d\n",errno);
+		fprintf(stderr,"Erro na criação do root path");
+		return 1;
+	}
+	if (mkfifo(fifoPath, 0777)<0)
+	{
+		fprintf(stderr, "Erro na criação do fifo.\n");
+		unlink(fifoPath);
+		return 1;
+	}
+while (1)
+{
 	Client client = {-1,-1,0,-1};
 	waitForConnection(&dc,&resources,&client);
+	while(client.connected)
+	{
+		int opcode = waitForClientMessage(&client);
+		processClientMessage(&dc,&client,opcode);
+	}
+}
 	//process_fd(STDIN_FILENO, &dc);
 
 	//Sistema para mostrar que o thread nao esta "morto"

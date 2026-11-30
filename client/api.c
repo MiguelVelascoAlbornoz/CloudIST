@@ -9,6 +9,8 @@
 #include "ConnectionParser.h"
 
 #include "api.h"
+
+#include "filesystem.h"
 #include "parser.h"
 
 
@@ -113,9 +115,9 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
     char request[CONNECT_REQUEST_SIZE];
     encodeConnectionRequest(request,req_pipe_path,resp_pipe_path,client->id);
 
-    if (write(server_fd,request, sizeof(request)) != CONNECT_REQUEST_SIZE) {
-        close(server_fd);//O server deve acordar e gerir o erro (read vai devolver 0)
-        unlinkClientFifos(req_pipe_path,resp_pipe_path);
+    if (write_all(server_fd, request, sizeof(request)) != 1) {
+        close(server_fd);
+        unlinkClientFifos(req_pipe_path, resp_pipe_path);
         return 1;
     }
 
@@ -131,11 +133,9 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
     //Se o server falhar em enviar a repsosta ira fazer close e bytes == 0
     //Ficamos a espera ate o server mandar a resposta
     char response[CONNECT_RESPONSE_SIZE];
-    int bytes = read(client->resp_fd,response, CONNECT_RESPONSE_SIZE);
-    if (bytes != CONNECT_RESPONSE_SIZE)
-    {
-        unlinkClientFifos(req_pipe_path,resp_pipe_path);
+    if (read_all(client->resp_fd, response, sizeof(response)) != 1) {
         closeClientPipes(client);
+        unlinkClientFifos(req_pipe_path, resp_pipe_path);
         return 1;
     }
     char result;
@@ -159,16 +159,20 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 
 
 int cloudIst_disconnect(void){
-    //TODO close pipes
-    printf("Implement me pls\n");
+    //O server deve agora um read o ja estar a espera
+
     return 0;
 }
 
-int cloudIst_define(VMType vm_type) {
-    (void) vm_type;
-    //TODO: send define command to the server (through the request pipe) and wait for the response (through the response pipe)
-    printf("Implement me pls\n");
-    return 0;
+int cloudIst_define(VMType vm_type,Client* client) {
+    //Server deve estar a espera em algum read
+    char request[DEFINE_REQUEST_SIZE];
+    encodeDefineRequest(request,vm_type.id,vm_type.input_folder,vm_type.exec_path,vm_type.required.ram,vm_type.required.disk,vm_type.required.cpu);
+    if (write_all(client->req_fd,request, sizeof(request)) != 1) return 1;
+
+    char response[RESULT_RESPONSE_SIZE];
+    if (read_all(client->resp_fd,response, sizeof(response)) != 1) return 1;
+    return response[0] != 0;
 }
 
 int cloudIst_reserve(Reservation reservation) {
@@ -194,11 +198,11 @@ int cloudIst_list_vms() {
 }
 
 
-int send_command(ParsedCommand *cmd) {
+int send_command(ParsedCommand *cmd,Client* client) {
 
     switch (cmd->type) {
         case CMD_DEFINE:
-            if (cloudIst_define(cmd->data.vmtype)) {
+            if (cloudIst_define(cmd->data.vmtype,client)) {
                 fprintf(stderr, "Error defining VM type %s\n", cmd->data.vmtype.id);
             } else {
                 fprintf(stdout, "Defined VM %s\n", cmd->data.vmtype.id);

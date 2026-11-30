@@ -48,35 +48,30 @@ int absolute_path(const char *path, char *buffer, size_t size){
 }
 
 int read_all(int fd, void *buffer, size_t size) {
-
   size_t bytes_read = 0;
   while (bytes_read < size) {
-    ssize_t result = read(fd, buffer + bytes_read, size - bytes_read);
+    ssize_t result = read(fd, (char *)buffer + bytes_read, size - bytes_read);
     if (result == -1) {
-      perror("Failed to read from pipe");
+      if (errno == EINTR) continue;
       return -1;
     } else if (result == 0) {
       return 0;
     }
-
     bytes_read += (size_t)result;
   }
-
   return 1;
 }
 
 int write_all(int fd, const void *buffer, size_t size) {
   size_t bytes_written = 0;
   while (bytes_written < size) {
-    ssize_t result = write(fd, buffer + bytes_written, size - bytes_written);
+    ssize_t result = write(fd, (const char *)buffer + bytes_written, size - bytes_written);
     if (result == -1) {
-      perror("Failed to write to pipe");
+      if (errno == EINTR) continue;
       return -1;
     }
-
     bytes_written += (size_t)result;
   }
-
   return 1;
 }
 
@@ -191,4 +186,24 @@ int remove_dir_recursive(const char *path) {
     ret = 1;
 
   return ret;
+}
+
+int mkdir_p(const char *path, mode_t mode) {
+
+  char tmp[PATH_MAX];
+  size_t len = strlen(path);
+  if (len == 0 || len >= sizeof(tmp)) return 0;
+  memcpy(tmp, path, len + 1);
+  //Itera-se em tmp (copia de path) ate encontrar um '/'
+  //Uma vez encontrado um '/', é substituido por \0 e cria-se o diretorio ate ali
+  //Uma vez criado volta a por um '/' e continua iterando assim sucessivamente ate o final
+  for (char *p = tmp + 1; *p; p++) {
+    if (*p == '/') {
+      *p = '\0';
+      if (mkdir(tmp, mode) != 0 && errno != EEXIST) return 0;
+      *p = '/';
+    }
+  }
+  if (mkdir(tmp, mode) != 0 && errno != EEXIST) return 0;
+  return 1;
 }

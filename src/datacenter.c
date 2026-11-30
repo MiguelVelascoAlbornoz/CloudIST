@@ -32,20 +32,67 @@ void datacenter_init(DataCenter *dc) {
 
 }
 
+void processClientMessage(DataCenter* dc, Client* client, int opcode)
+{
+  switch (opcode)
+  {
+  case DEFINE_OP_CODE:
+    {
+      VMType vmtype;
+
+      if (!processDefine(client, &vmtype))
+      {
+        fprintf(stderr, "Failed to process define message.\n");
+        //close session
+        break;
+      }
+      pthread_mutex_lock(&dc->lock);
+      int defineResult = datacenter_define_VM(dc, &vmtype);
+      pthread_mutex_unlock(&dc->lock);
+      if(defineResult != 0){
+        fprintf(stderr, "Failed to define VM.\n");
+        pthread_mutex_unlock(&dc->lock);
+        break;
+      } else
+      {
+        printf("VM successfully defined!\n");
+      }
+      if (write_all(client->resp_fd, &defineResult, 1) != 0)
+      {
+        //fechar sessao
+      }
+
+      break;
+    }
+  case RESERVE_OP_CODE:
+    break;
+  case RUN_OP_CODE:
+    break;
+
+  case LIST_OP_CODE:
+    break;
+  default:
+    break;
+  }
+}
 
 
 void waitForConnection(DataCenter* dc,Resources* res,Client* client)
 {
+
+  int register_fd = open(dc->fifoPath, O_RDONLY);  // Bloquiar ate o primer cliente chegar
+  if (register_fd < 0) return; //Assume-se que nenhum open falha
+  int dummy_fd    = open(dc->fifoPath, O_WRONLY);  // Simplesmente abre para que o read nunca devolva eof se nao houver nenhum cliente na queue
+  if (dummy_fd < 0) { close(register_fd); return; }
   while (1)
   {
-    //Ficar a espera
-    int register_fd = open(dc->fifoPath, O_RDONLY);
-    //falhou tentar outra vez
-    if (register_fd < 0) continue;
-    //Ficar a espera da mensagem
-    //Um server ja fez open e agora vai escrever o request
+    //Ficar a espera de algum cliente escrever
     char buffer[CONNECT_REQUEST_SIZE];
-    int bytes = read(register_fd,buffer, sizeof(buffer));
+    int bytes;
+    do
+    {
+      bytes = read(register_fd,buffer, sizeof(buffer));
+    } while (bytes < 0  && errno == EINTR);
     //Mensagem invalida, tenta outra vez
     //Nem vale a pena mandar alguma resposta
     if (bytes != CONNECT_REQUEST_SIZE || buffer[0] != CONNECT_OP_CODE){
@@ -53,38 +100,32 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
       continue;
     }
     //Interpretar a resposta
-    char req_pipe_path[FIFO_NAME_MAX_SIZE];
-    char resp_pipe_path[FIFO_NAME_MAX_SIZE];
+    char req_pipe_path[MAX_PIPE_PATH_LENGTH];
+    char resp_pipe_path[MAX_PIPE_PATH_LENGTH];
     unsigned int client_id;
     decodeConnectionRequest(buffer+1 /*Tirar o opcode*/,req_pipe_path,resp_pipe_path,&client_id);
     //Uma vez a mensagem foi interpretada obtemos os files descriptors do cliente
     //Entanto isto, o cliente fica a espera do server fazer open a ambos fd
     int req_fd = open(req_pipe_path, O_RDONLY);
-    if (req_fd < 0)
-    {
-      close(register_fd);
-      continue;
-    }
+    if (req_fd < 0)continue;
+
     int resp_fd = open(resp_pipe_path, O_WRONLY);
     if (resp_fd < 0)
     {
       close(req_fd);
-      close(register_fd);
       continue;
     }
     //Agora o cliente fica a espera do server mandar uma resposta
     //Agora manda-se a resposta
     char response[CONNECT_RESPONSE_SIZE];
     encodeConnectionResponse(response,0,dc->num_servers,res->ram,res->disk,res->cpu);
-    if (write(resp_fd,response,CONNECT_RESPONSE_SIZE) != CONNECT_RESPONSE_SIZE)
+    if (write_all(resp_fd,response,CONNECT_RESPONSE_SIZE) != 1)
     {
       close(resp_fd);
       close(req_fd);
-      close(register_fd);
       //Se o write falhar o read do cliente devolve 0
       continue;
     }
-    close(register_fd);
     //Podemos liberar ao server
 
     client->req_fd = req_fd;
@@ -93,21 +134,19 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
     client->connected = 1;
     break;
   }
+  close(dummy_fd); //Por agora, em principio a thread anfitrã deve chamar esta função em bucle e é quem gere a abertura destes fd
+  close(register_fd);
 }
 
 int waitForClientMessage(Client* client){
-  int opcode;
-  int bytes;
-  // se um signal interromper o read, tenta outra vez
-  do {
-    bytes = read(client->req_fd, &opcode, 1);
-  } while (bytes < 0 && errno == EINTR);
+  int opcode = 0;
 
-  if (bytes <= 0)
+  if (read_all(client->req_fd, &opcode, sizeof(int)) != 1)
   {
-    if (bytes < 0) fprintf(stderr,"Cliente com o id %d desconectado (read fail)\n",client->id);
+    fprintf(stderr,"Cliente com o id %d desconectado (read fail)\n",client->id);
     return DISCONNECT_OP_CODE;
   }
+
   if (opcode < 1 || opcode > OPERATIONS_COUNT) return DISCONNECT_OP_CODE;
   return opcode;
 }
@@ -116,9 +155,9 @@ void datacenter_destroy(DataCenter *dc) {
   pthread_mutex_destroy(&dc->threadCreationMutex);
   pthread_mutex_destroy(&dc->lock);
   pthread_cond_destroy(&dc->cond);
-  if (path_exists(TMP_FILES_PATH))
+  if (path_exists(CLOUDIST_ROOT))
   {
-    if (!removeDir(TMP_FILES_PATH))
+    if (!removeDir(CLOUDIST_ROOT))
     {
       fprintf(stderr, "Error removing temporary files.\n");
     }
@@ -143,9 +182,9 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
     return 1;
   }
   //Remove tmp dirs if exist
-  if (path_exists(TMP_FILES_PATH))
+  if (path_exists(CLOUDIST_ROOT))
   {
-    if  (!removeDir(TMP_FILES_PATH))
+    if  (!removeDir(CLOUDIST_ROOT))
     {
       fprintf(stderr, "Error removing last execution temporary files.\n");
       return 1;

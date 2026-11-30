@@ -4,18 +4,65 @@
 
 
 
+void encodeConnectionRequest(char buffer[CONNECT_REQUEST_SIZE], const char req_pipe_path[MAX_PIPE_PATH_LENGTH], const char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int client_id)
+{
+    memset(buffer, 0, CONNECT_REQUEST_SIZE);
+    buffer[0] = CONNECT_OP_CODE;
+    buffer += 1;
+    memccpy(buffer, req_pipe_path, 0, MAX_PIPE_PATH_LENGTH);
+    buffer += MAX_PIPE_PATH_LENGTH;
+    memccpy(buffer, resp_pipe_path, 0, MAX_PIPE_PATH_LENGTH);
+    buffer += MAX_PIPE_PATH_LENGTH;
+    memcpy(buffer, &client_id, sizeof(unsigned int));
+}
 
-void encodeDefineRequest(char buffer[DEFINE_REQUEST_SIZE], const char id[VM_TYPE_ID_MAX_SIZE], const char input_folder[PATH_MAX_SIZE], const char exec_path[PATH_MAX_SIZE], size_t ram, size_t disk, double cpu)
+void decodeConnectionRequest(const char buffer[CONNECT_REQUEST_SIZE - 1], char req_pipe_path[MAX_PIPE_PATH_LENGTH], char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int* client_id)
+{
+    memcpy(req_pipe_path, buffer, MAX_PIPE_PATH_LENGTH);
+    buffer += MAX_PIPE_PATH_LENGTH;
+    memcpy(resp_pipe_path, buffer, MAX_PIPE_PATH_LENGTH);
+    buffer += MAX_PIPE_PATH_LENGTH;
+    memcpy(client_id, buffer, sizeof(unsigned int));
+}
+
+void encodeConnectionResponse(char buffer[CONNECT_RESPONSE_SIZE], char result, size_t num_servers, size_t ram, size_t disk, double cpus)
+{
+    memset(buffer, 0, CONNECT_RESPONSE_SIZE);
+    buffer[0] = result;
+    buffer += 1;
+    memcpy(buffer, &num_servers, sizeof(size_t));
+    buffer += sizeof(size_t);
+    memcpy(buffer, &ram, sizeof(size_t));
+    buffer += sizeof(size_t);
+    memcpy(buffer, &disk, sizeof(size_t));
+    buffer += sizeof(size_t);
+    memcpy(buffer, &cpus, sizeof(double));
+}
+
+void decodeConnectionResponse(const char buffer[CONNECT_RESPONSE_SIZE], char* result, size_t* num_servers, size_t* ram, size_t* disk, double* cpus)
+{
+    *result = buffer[0];
+    buffer += 1;
+    memcpy(num_servers, buffer, sizeof(size_t));
+    buffer += sizeof(size_t);
+    memcpy(ram, buffer, sizeof(size_t));
+    buffer += sizeof(size_t);
+    memcpy(disk, buffer, sizeof(size_t));
+    buffer += sizeof(size_t);
+    memcpy(cpus, buffer, sizeof(double));
+}
+
+void encodeDefineRequest(char buffer[DEFINE_REQUEST_SIZE], const char id[MAX_STRING_SIZE], const char input_folder[MAX_PATH_SIZE], const char exec_path[MAX_PATH_SIZE], size_t ram, size_t disk, double cpu)
 {
     memset(buffer, 0, DEFINE_REQUEST_SIZE);
     buffer[0] = DEFINE_OP_CODE;
     buffer += 1;
-    memccpy(buffer, id, 0, VM_TYPE_ID_MAX_SIZE);
-    buffer += VM_TYPE_ID_MAX_SIZE;
-    memccpy(buffer, input_folder, 0, PATH_MAX_SIZE);
-    buffer += PATH_MAX_SIZE;
-    memccpy(buffer, exec_path, 0, PATH_MAX_SIZE);
-    buffer += PATH_MAX_SIZE;
+    memccpy(buffer, id, 0, MAX_STRING_SIZE);
+    buffer += MAX_STRING_SIZE;
+    memccpy(buffer, input_folder, 0, MAX_PATH_SIZE);
+    buffer += MAX_PATH_SIZE;
+    memccpy(buffer, exec_path, 0, MAX_PATH_SIZE);
+    buffer += MAX_PATH_SIZE;
     memcpy(buffer, &ram, sizeof(size_t));
     buffer += sizeof(size_t);
     memcpy(buffer, &disk, sizeof(size_t));
@@ -23,14 +70,14 @@ void encodeDefineRequest(char buffer[DEFINE_REQUEST_SIZE], const char id[VM_TYPE
     memcpy(buffer, &cpu, sizeof(double));
 }
 
-void decodeDefineRequest(const char buffer[DEFINE_REQUEST_SIZE - 1], char id[VM_TYPE_ID_MAX_SIZE], char input_folder[PATH_MAX_SIZE], char exec_path[PATH_MAX_SIZE], size_t* ram, size_t* disk, double* cpu)
+void decodeDefineRequest(const char buffer[DEFINE_REQUEST_SIZE - 1], char id[MAX_STRING_SIZE], char input_folder[MAX_PATH_SIZE], char exec_path[MAX_PATH_SIZE], size_t* ram, size_t* disk, double* cpu)
 {
-    memcpy(id, buffer, VM_TYPE_ID_MAX_SIZE);
-    buffer += VM_TYPE_ID_MAX_SIZE;
-    memcpy(input_folder, buffer, PATH_MAX_SIZE);
-    buffer += PATH_MAX_SIZE;
-    memcpy(exec_path, buffer, PATH_MAX_SIZE);
-    buffer += PATH_MAX_SIZE;
+    memcpy(id, buffer, MAX_STRING_SIZE);
+    buffer += MAX_STRING_SIZE;
+    memcpy(input_folder, buffer, MAX_PATH_SIZE);
+    buffer += MAX_PATH_SIZE;
+    memcpy(exec_path, buffer, MAX_PATH_SIZE);
+    buffer += MAX_PATH_SIZE;
     memcpy(ram, buffer, sizeof(size_t));
     buffer += sizeof(size_t);
     memcpy(disk, buffer, sizeof(size_t));
@@ -39,54 +86,54 @@ void decodeDefineRequest(const char buffer[DEFINE_REQUEST_SIZE - 1], char id[VM_
 }
 
 
-void encodeReserveRequestHeader(char buffer[RESERVE_REQUEST_HEADER_SIZE], const char reservation_id[RESERVATION_ID_MAX_SIZE], size_t items_count)
+void encodeReserveRequestHeader(char buffer[RESERVE_REQUEST_HEADER_SIZE], const char reservation_id[MAX_STRING_SIZE], size_t items_count)
 {
     memset(buffer, 0, RESERVE_REQUEST_HEADER_SIZE);
     buffer[0] = RESERVE_OP_CODE;
     buffer += 1;
-    memccpy(buffer, reservation_id, 0, RESERVATION_ID_MAX_SIZE);
-    buffer += RESERVATION_ID_MAX_SIZE;
+    memccpy(buffer, reservation_id, 0, MAX_STRING_SIZE);
+    buffer += MAX_STRING_SIZE;
     memcpy(buffer, &items_count, sizeof(size_t));
 }
 
 void encodeReserveItem(char buffer[RESERVE_ITEM_SIZE], const ReservationItem* item)
 {
     memset(buffer, 0, RESERVE_ITEM_SIZE);
-    memccpy(buffer, item->vm_type_id, 0, VM_TYPE_ID_MAX_SIZE);
-    buffer += VM_TYPE_ID_MAX_SIZE;
+    memccpy(buffer, item->vm_type_id, 0, MAX_VM_ID_STRING);
+    buffer += MAX_VM_ID_STRING;
     memcpy(buffer, &item->amount, sizeof(size_t));
     buffer += sizeof(size_t);
     memcpy(buffer, &item->server_id, sizeof(size_t));
 }
 
-void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 1], char reservation_id[RESERVATION_ID_MAX_SIZE], size_t* items_count)
+void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 1], char reservation_id[MAX_STRING_SIZE], size_t* items_count)
 {
-    memcpy(reservation_id, buffer, RESERVATION_ID_MAX_SIZE);
-    buffer += RESERVATION_ID_MAX_SIZE;
+    memcpy(reservation_id, buffer, MAX_STRING_SIZE);
+    buffer += MAX_STRING_SIZE;
     memcpy(items_count, buffer, sizeof(size_t));
 }
 
 void decodeReserveItem(const char buffer[RESERVE_ITEM_SIZE], ReservationItem* item)
 {
-    memcpy(item->vm_type_id, buffer, VM_TYPE_ID_MAX_SIZE);
-    buffer += VM_TYPE_ID_MAX_SIZE;
+    memcpy(item->vm_type_id, buffer, MAX_VM_ID_STRING);
+    buffer += MAX_VM_ID_STRING;
     memcpy(&item->amount, buffer, sizeof(size_t));
     buffer += sizeof(size_t);
     memcpy(&item->server_id, buffer, sizeof(size_t));
 }
 
 
-void encodeRunRequest(char buffer[RUN_REQUEST_SIZE], const char reservation_id[RESERVATION_ID_MAX_SIZE])
+void encodeRunRequest(char buffer[RUN_REQUEST_SIZE], const char reservation_id[MAX_STRING_SIZE])
 {
     memset(buffer, 0, RUN_REQUEST_SIZE);
     buffer[0] = RUN_OP_CODE;
     buffer += 1;
-    memccpy(buffer, reservation_id, 0, RESERVATION_ID_MAX_SIZE);
+    memccpy(buffer, reservation_id, 0, MAX_STRING_SIZE);
 }
 
-void decodeRunRequest(const char buffer[RUN_REQUEST_SIZE - 1], char reservation_id[RESERVATION_ID_MAX_SIZE])
+void decodeRunRequest(const char buffer[RUN_REQUEST_SIZE - 1], char reservation_id[MAX_STRING_SIZE])
 {
-    memcpy(reservation_id, buffer, RESERVATION_ID_MAX_SIZE);
+    memcpy(reservation_id, buffer, MAX_STRING_SIZE);
 }
 
 
@@ -101,10 +148,10 @@ void encodeListResponseHeader(char buffer[LIST_RESPONSE_HEADER_SIZE], char resul
 void encodeListItem(char buffer[LIST_ITEM_SIZE], const VMInfo* vm)
 {
     memset(buffer, 0, LIST_ITEM_SIZE);
-    memccpy(buffer, vm->vm_id, 0, VM_ID_MAX_SIZE);
-    buffer += VM_ID_MAX_SIZE;
-    memccpy(buffer, vm->vm_type_id, 0, VM_TYPE_ID_MAX_SIZE);
-    buffer += VM_TYPE_ID_MAX_SIZE;
+    memccpy(buffer, vm->vm_id, 0, MAX_VM_ID_STRING);
+    buffer += MAX_VM_ID_STRING;
+    memccpy(buffer, vm->vm_type_id, 0, MAX_STRING_SIZE);
+    buffer += MAX_STRING_SIZE;
     memcpy(buffer, &vm->client_id, sizeof(int));
     buffer += sizeof(int);
     memcpy(buffer, &vm->server_id, sizeof(size_t));
@@ -121,10 +168,12 @@ void decodeListResponseHeader(const char buffer[LIST_RESPONSE_HEADER_SIZE], char
 
 void decodeListItem(const char buffer[LIST_ITEM_SIZE], VMInfo* vm)
 {
-    memcpy(vm->vm_id, buffer, VM_ID_MAX_SIZE);
-    buffer += VM_ID_MAX_SIZE;
-    memcpy(vm->vm_type_id, buffer, VM_TYPE_ID_MAX_SIZE);
-    buffer += VM_TYPE_ID_MAX_SIZE;
+    memcpy(vm->vm_id, buffer, MAX_VM_ID_STRING);
+    vm->vm_id[MAX_VM_ID_STRING - 1] = '\0';
+    buffer += MAX_VM_ID_STRING;
+    memcpy(vm->vm_type_id, buffer, MAX_STRING_SIZE);
+    vm->vm_type_id[MAX_STRING_SIZE - 1] = '\0';
+    buffer += MAX_STRING_SIZE;
     memcpy(&vm->client_id, buffer, sizeof(int));
     buffer += sizeof(int);
     memcpy(&vm->server_id, buffer, sizeof(size_t));

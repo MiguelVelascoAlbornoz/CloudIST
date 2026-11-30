@@ -6,7 +6,7 @@
       "-g",
       "-O0",
       "-D_DEBUG",
-      "-DCLOUDIST_SERVER-DPROJECT_NAME=\"CloudIST\"",
+      "-DPROJECT_NAME=\"CloudIST\"",
       "-MMD",
       "-MP",
       "-DPROJECT_VERSION=\"1.0.0\"",
@@ -18,11 +18,11 @@
       "-Wno-unused-result",
       "-Iexternal/includes",
       "-c",
-      "src/datacenter.c",
+      "client/api.c",
       "-o",
-      "build/compilationFiles/debug/datacenter.o"
+      "build/client/compilationFiles/debug/api.o"
     ],
-    "file": "src/datacenter.c"
+    "file": "client/api.c"
   },
   {
     "directory": "/home/migue/SO/CloudIST",
@@ -31,7 +31,7 @@
       "-g",
       "-O0",
       "-D_DEBUG",
-      "-DCLOUDIST_SERVER-DPROJECT_NAME=\"CloudIST\"",
+      "-DPROJECT_NAME=\"CloudIST\"",
       "-MMD",
       "-MP",
       "-DPROJECT_VERSION=\"1.0.0\"",
@@ -43,11 +43,11 @@
       "-Wno-unused-result",
       "-Iexternal/includes",
       "-c",
-      "src/parser.c",
+      "client/parser.c",
       "-o",
-      "build/compilationFiles/debug/parser.o"
+      "build/client/compilationFiles/debug/parser.o"
     ],
-    "file": "src/parser.c"
+    "file": "client/parser.c"
   },
   {
     "directory": "/home/migue/SO/CloudIST",
@@ -56,7 +56,7 @@
       "-g",
       "-O0",
       "-D_DEBUG",
-      "-DCLOUDIST_SERVER-DPROJECT_NAME=\"CloudIST\"",
+      "-DPROJECT_NAME=\"CloudIST\"",
       "-MMD",
       "-MP",
       "-DPROJECT_VERSION=\"1.0.0\"",
@@ -68,11 +68,11 @@
       "-Wno-unused-result",
       "-Iexternal/includes",
       "-c",
-      "src/resources.c",
+      "client/ConnectionParser.c",
       "-o",
-      "build/compilationFiles/debug/resources.o"
+      "build/client/compilationFiles/debug/ConnectionParser.o"
     ],
-    "file": "src/resources.c"
+    "file": "client/ConnectionParser.c"
   },
   {
     "directory": "/home/migue/SO/CloudIST",
@@ -81,7 +81,7 @@
       "-g",
       "-O0",
       "-D_DEBUG",
-      "-DCLOUDIST_SERVER-DPROJECT_NAME=\"CloudIST\"",
+      "-DPROJECT_NAME=\"CloudIST\"",
       "-MMD",
       "-MP",
       "-DPROJECT_VERSION=\"1.0.0\"",
@@ -93,11 +93,11 @@
       "-Wno-unused-result",
       "-Iexternal/includes",
       "-c",
-      "src/ConnectionParser.c",
+      "client/client.c",
       "-o",
-      "build/compilationFiles/debug/ConnectionParser.o"
+      "build/client/compilationFiles/debug/client.o"
     ],
-    "file": "src/ConnectionParser.c"
+    "file": "client/client.c"
   },
   {
     "directory": "/home/migue/SO/CloudIST",
@@ -106,7 +106,7 @@
       "-g",
       "-O0",
       "-D_DEBUG",
-      "-DCLOUDIST_SERVER-DPROJECT_NAME=\"CloudIST\"",
+      "-DPROJECT_NAME=\"CloudIST\"",
       "-MMD",
       "-MP",
       "-DPROJECT_VERSION=\"1.0.0\"",
@@ -118,85 +118,10 @@
       "-Wno-unused-result",
       "-Iexternal/includes",
       "-c",
-      "src/datacenter_utils.c",
+      "client/filesystem.c",
       "-o",
-      "build/compilationFiles/debug/datacenter_utils.o"
+      "build/client/compilationFiles/debug/filesystem.o"
     ],
-    "file": "src/datacenter_utils.c"
-  },
-  {
-    "directory": "/home/migue/SO/CloudIST",
-    "arguments": [
-      "gcc",
-      "-g",
-      "-O0",
-      "-D_DEBUG",
-      "-DCLOUDIST_SERVER-DPROJECT_NAME=\"CloudIST\"",
-      "-MMD",
-      "-MP",
-      "-DPROJECT_VERSION=\"1.0.0\"",
-      "-DENGINE_VERSION=\"0.0.0\"",
-      "-fdiagnostics-color=never",
-      "-Wall",
-      "-Wextra",
-      "-Werror",
-      "-Wno-unused-result",
-      "-Iexternal/includes",
-      "-c",
-      "src/main.c",
-      "-o",
-      "build/compilationFiles/debug/main.o"
-    ],
-    "file": "src/main.c"
-  },
-  {
-    "directory": "/home/migue/SO/CloudIST",
-    "arguments": [
-      "gcc",
-      "-g",
-      "-O0",
-      "-D_DEBUG",
-      "-DCLOUDIST_SERVER-DPROJECT_NAME=\"CloudIST\"",
-      "-MMD",
-      "-MP",
-      "-DPROJECT_VERSION=\"1.0.0\"",
-      "-DENGINE_VERSION=\"0.0.0\"",
-      "-fdiagnostics-color=never",
-      "-Wall",
-      "-Wextra",
-      "-Werror",
-      "-Wno-unused-result",
-      "-Iexternal/includes",
-      "-c",
-      "src/filesystem.c",
-      "-o",
-      "build/compilationFiles/debug/filesystem.o"
-    ],
-    "file": "src/filesystem.c"
-  },
-  {
-    "directory": "/home/migue/SO/CloudIST",
-    "arguments": [
-      "gcc",
-      "-g",
-      "-O0",
-      "-D_DEBUG",
-      "-DCLOUDIST_SERVER-DPROJECT_NAME=\"CloudIST\"",
-      "-MMD",
-      "-MP",
-      "-DPROJECT_VERSION=\"1.0.0\"",
-      "-DENGINE_VERSION=\"0.0.0\"",
-      "-fdiagnostics-color=never",
-      "-Wall",
-      "-Wextra",
-      "-Werror",
-      "-Wno-unused-result",
-      "-Iexternal/includes",
-      "-c",
-      "src/utils/vector.c",
-      "-o",
-      "build/compilationFiles/debug/vector.o"
-    ],
-    "file": "src/utils/vector.c"
+    "file": "client/filesystem.c"
   }
 ]

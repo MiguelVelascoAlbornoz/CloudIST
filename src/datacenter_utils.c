@@ -222,7 +222,7 @@ void vm_release(VM *vm) {
 void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 	// Free every VM belonging to the reservation.
 	char resPath[MAX_PATH_SIZE];
-	int n = snprintf(resPath, sizeof(resPath), "%s%s", TMP_FILES_PATH, reservation->id);
+	int n = snprintf(resPath, sizeof(resPath), "%s%s", CLOUDIST_ROOT, reservation->id);
 	if (n > 0 && (size_t)n < sizeof(resPath) && path_exists(resPath)) {
 		if (!removeDir(resPath))
 			fprintf(stderr, "Failed to remove directory \"%s\".\n", resPath);
@@ -410,7 +410,13 @@ int insertEntryInVectorCallback(const char* entryName, void* context) {
 	return 1;
 }
 
-
+int processDefine(Client *client, VMType *vmtype)
+{
+	char request[DEFINE_REQUEST_SIZE-1];
+	if (read_all(client->req_fd,request,sizeof(request)) != 1) return 0;
+	decodeDefineRequest(request, vmtype->id, vmtype->input_folder, vmtype->exec_path, &vmtype->required.ram, &vmtype->required.disk, &vmtype->required.cpu);
+	return 1;
+}
 
 int process_command(int fd, DataCenter *dc)
 {
@@ -543,7 +549,7 @@ int initializeVmDirectories(VM *vmInReservation, const char* reservationID)
 {
 
 	char* path = vmInReservation->path;
-	int n = snprintf(path, MAX_PATH_SIZE,  "%s%s/%s", TMP_FILES_PATH,reservationID, vmInReservation->id);
+	int n = snprintf(path, MAX_PATH_SIZE,  "%s%s/%s", CLOUDIST_ROOT,reservationID, vmInReservation->id);
 	if (n < 0 || (size_t)n >= MAX_PATH_SIZE) {
 		//PATH a junção forma um nome demasiado longo
 		fprintf(stderr, "Nomes das resservas demasiado longos como para criar um path.\n");

@@ -12,7 +12,7 @@
 
 #include "ConnectionParser.h"
 
-void run_commands(int);
+void run_commands(int,Client*);
 
 
 
@@ -22,8 +22,8 @@ void run_commands(int);
 #ifdef _DEBUG
 
 #define CLIENT_ID 0
-#define REQ_PIPE_PATH "/tmp/CloudIST/client/0/req" // (Manda mensagem ao server (WONLY))
-#define RESP_PIPE_PATH "/tmp/CloudIST/client/0/resp" //Recebe as respostas (RONLY)
+#define REQ_PIPE_PATH "/tmp/CloudIST/req0" // (Manda mensagem ao server (WONLY))
+#define RESP_PIPE_PATH "/tmp/CloudIST/resp0" //Recebe as respostas (RONLY)
 #define REGISTER_PIPE_PATH "/tmp/CloudIST/server"
 #endif
 #ifndef _DEBUG
@@ -83,7 +83,7 @@ int main(){
         return 1;
     }
 
-    run_commands(input_fd);
+    run_commands(input_fd,&client);
 
     int ret = 0;
 
@@ -98,7 +98,7 @@ int main(){
     return ret;
 }
 
-void run_commands(int fd) {
+void run_commands(int fd,Client* client) {
     
     if (fd == STDIN_FILENO) {
             printf("Enter \"H\" to check available commands!\n\n");
@@ -120,7 +120,7 @@ void run_commands(int fd) {
         if (cmd.type == CMD_INVALID)
             continue;
 
-        if (send_command(&cmd)) {
+        if (send_command(&cmd,client)) {
            //EOC and CMD_INVALID should not be passed to send_command
            break;
         }

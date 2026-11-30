@@ -45,7 +45,7 @@ int cloudIst_disconnect(void);
 
 /// @param VMType vm_type
 /// @return 0 if the type was created successfully, 1 otherwise.
-int cloudIst_define(VMType vm_type);
+int cloudIst_define(VMType vm_type,Client* client);
 
 
 /// Creates a new reservation for repective items
@@ -65,7 +65,7 @@ int cloudIst_list_vms();
 /// Send the command cmd to the server
 /// @param cmd The command after being parsed
 /// @return 1 if the command is invalid, 0 otherwise.
-int send_command(ParsedCommand *cmd);
+int send_command(ParsedCommand *cmd,Client* client);
 
 
 #endif // API__H

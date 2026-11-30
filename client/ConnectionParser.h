@@ -2,9 +2,7 @@
 #define CONNECTION_PARSER__H
 #include <stddef.h>
 
-#ifndef CLOUDIST_SERVER
 #include "common.h"
-#endif
 
 //Opcodes
 #define CONNECT_OP_CODE 1
@@ -15,26 +13,23 @@
 #define LIST_OP_CODE 6
 
 //Constantes
-#define FIFO_NAME_MAX_SIZE 40
-#define VM_TYPE_ID_MAX_SIZE 40
-#define RESERVATION_ID_MAX_SIZE 40
-#define VM_ID_MAX_SIZE 44
-#define PATH_MAX_SIZE 1024
 #define OPERATIONS_COUNT 6
 
 //Tamanho dos resquest e das respostas
-#define CONNECT_REQUEST_SIZE (sizeof(char) + FIFO_NAME_MAX_SIZE * 2 + sizeof(unsigned int))
+#define CONNECT_REQUEST_SIZE (sizeof(char) + MAX_PIPE_PATH_LENGTH * 2 + sizeof(unsigned int))
 #define CONNECT_RESPONSE_SIZE (sizeof(char) + sizeof(size_t) * 3 + sizeof(double))
-#define DEFINE_REQUEST_SIZE (sizeof(char) + VM_TYPE_ID_MAX_SIZE + PATH_MAX_SIZE * 2 + sizeof(size_t) * 2 + sizeof(double))
-#define RUN_REQUEST_SIZE (sizeof(char) + RESERVATION_ID_MAX_SIZE)
+//(char) OP_CODE=3 | (char*) id | (char*) input_folder | (char*) exec_path | (size_t) ram | (size_t) disk | (double) cp
+#define DEFINE_REQUEST_SIZE (sizeof(char) + MAX_STRING_SIZE + MAX_PATH_SIZE * 2 + sizeof(size_t) * 2 + sizeof(double))
+#define RUN_REQUEST_SIZE (sizeof(char) + MAX_STRING_SIZE)
 
 //Variam dependendo do numero de elementos
 #define LIST_RESPONSE_HEADER_SIZE (sizeof(char) + sizeof(size_t))
-#define LIST_ITEM_SIZE (VM_ID_MAX_SIZE + VM_TYPE_ID_MAX_SIZE + sizeof(int) + sizeof(size_t) + sizeof(char))
+#define LIST_ITEM_SIZE (MAX_VM_ID_STRING + MAX_STRING_SIZE + sizeof(int) + sizeof(size_t) + sizeof(char))
 #define LIST_RESPONSE_SIZE(n) (LIST_RESPONSE_HEADER_SIZE + (n) * LIST_ITEM_SIZE)
-#define RESERVE_REQUEST_HEADER_SIZE (sizeof(char) + RESERVATION_ID_MAX_SIZE + sizeof(size_t))
-#define RESERVE_ITEM_SIZE (VM_TYPE_ID_MAX_SIZE + sizeof(size_t) * 2)
+#define RESERVE_REQUEST_HEADER_SIZE (sizeof(char) + MAX_STRING_SIZE + sizeof(size_t))
+#define RESERVE_ITEM_SIZE (MAX_STRING_SIZE + sizeof(size_t) * 2)
 #define RESERVE_REQUEST_SIZE(n) (RESERVE_REQUEST_HEADER_SIZE + (n) * RESERVE_ITEM_SIZE)
+
 #define RESULT_RESPONSE_SIZE (sizeof(char))
 #define OPCODE_REQUEST_SIZE (sizeof(char))
 
@@ -51,8 +46,8 @@ typedef struct Client
 /** Uma VM na resposta do list */
 typedef struct VMInfo
 {
- char vm_id[VM_ID_MAX_SIZE];
- char vm_type_id[VM_TYPE_ID_MAX_SIZE];
+ char vm_id[MAX_VM_ID_STRING];
+ char vm_type_id[MAX_STRING_SIZE];
  int client_id;
  size_t server_id;
  char vm_state;
@@ -62,13 +57,13 @@ typedef struct VMInfo
  * @brief
  * Mandar do cliente ao server
  */
-void encodeConnectionRequest(char buffer[CONNECT_REQUEST_SIZE], const char req_pipe_path[FIFO_NAME_MAX_SIZE], const char resp_pipe_path[FIFO_NAME_MAX_SIZE], unsigned int client_id);
+void encodeConnectionRequest(char buffer[CONNECT_REQUEST_SIZE], const char req_pipe_path[MAX_PIPE_PATH_LENGTH], const char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int client_id);
 /**
  * @brief
  * Receber no server
  * O opcode nao deve estar no buffer
  */
-void decodeConnectionRequest(const char buffer[CONNECT_REQUEST_SIZE - 1], char req_pipe_path[FIFO_NAME_MAX_SIZE], char resp_pipe_path[FIFO_NAME_MAX_SIZE], unsigned int* client_id);
+void decodeConnectionRequest(const char buffer[CONNECT_REQUEST_SIZE - 1], char req_pipe_path[MAX_PIPE_PATH_LENGTH], char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int* client_id);
 /**
  * @brief
  * Mandar do server ao cliente
@@ -86,7 +81,7 @@ void decodeConnectionResponse(const char buffer[CONNECT_RESPONSE_SIZE], char* re
  * Mete o pedido no buffer com o formato (char) OP_CODE=3 | (char[]) id | (char[]) input_folder | (char[]) exec_path | (size_t) ram | (size_t) disk | (double) cpu
  * Mandar do cliente ao server
  */
-void encodeDefineRequest(char buffer[DEFINE_REQUEST_SIZE], const char id[VM_TYPE_ID_MAX_SIZE], const char input_folder[PATH_MAX_SIZE], const char exec_path[PATH_MAX_SIZE], size_t ram, size_t disk, double cpu);
+void encodeDefineRequest(char buffer[DEFINE_REQUEST_SIZE], const char id[MAX_STRING_SIZE], const char input_folder[MAX_PATH_SIZE], const char exec_path[MAX_PATH_SIZE], size_t ram, size_t disk, double cpu);
 
 /**
  * @brief
@@ -94,7 +89,7 @@ void encodeDefineRequest(char buffer[DEFINE_REQUEST_SIZE], const char id[VM_TYPE
  * O Opcode nao deve estar no buffer
  * Decodifica o pedido dado pelo cliente no formato (char[]) id | (char[]) input_folder | (char[]) exec_path | (size_t) ram | (size_t) disk | (double) cpu
  */
-void decodeDefineRequest(const char buffer[DEFINE_REQUEST_SIZE - 1], char id[VM_TYPE_ID_MAX_SIZE], char input_folder[PATH_MAX_SIZE], char exec_path[PATH_MAX_SIZE], size_t* ram, size_t* disk, double* cpu);
+void decodeDefineRequest(const char buffer[DEFINE_REQUEST_SIZE - 1], char id[MAX_STRING_SIZE], char input_folder[MAX_PATH_SIZE], char exec_path[MAX_PATH_SIZE], size_t* ram, size_t* disk, double* cpu);
 
 
 /**
@@ -103,7 +98,7 @@ void decodeDefineRequest(const char buffer[DEFINE_REQUEST_SIZE - 1], char id[VM_
  * Os items sao escritos a seguir, um a um, com encodeReserveItem.
  * Mandar do cliente ao server
  */
-void encodeReserveRequestHeader(char buffer[RESERVE_REQUEST_HEADER_SIZE], const char reservation_id[RESERVATION_ID_MAX_SIZE], size_t items_count);
+void encodeReserveRequestHeader(char buffer[RESERVE_REQUEST_HEADER_SIZE], const char reservation_id[MAX_STRING_SIZE], size_t items_count);
 
 /**
  * @brief
@@ -119,7 +114,7 @@ void encodeReserveItem(char buffer[RESERVE_ITEM_SIZE], const ReservationItem* it
  * O Opcode nao deve estar no buffer
  * Receber no server
  */
-void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 1], char reservation_id[RESERVATION_ID_MAX_SIZE], size_t* items_count);
+void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 1], char reservation_id[MAX_STRING_SIZE], size_t* items_count);
 
 /**
  * @brief
@@ -134,14 +129,14 @@ void decodeReserveItem(const char buffer[RESERVE_ITEM_SIZE], ReservationItem* it
  * Mete o pedido no buffer com o formato (char) OP_CODE=5 | (char[]) reservation_id
  * Mandar do cliente ao server
  */
-void encodeRunRequest(char buffer[RUN_REQUEST_SIZE], const char reservation_id[RESERVATION_ID_MAX_SIZE]);
+void encodeRunRequest(char buffer[RUN_REQUEST_SIZE], const char reservation_id[MAX_STRING_SIZE]);
 
 /**
  * @brief
  * Decodifica a mensagem mandada pelo cliente no server
  * O OP_CODE nao deve estar no buffer
  */
-void decodeRunRequest(const char buffer[RUN_REQUEST_SIZE - 1], char reservation_id[RESERVATION_ID_MAX_SIZE]);
+void decodeRunRequest(const char buffer[RUN_REQUEST_SIZE - 1], char reservation_id[MAX_STRING_SIZE]);
 
 
 /**

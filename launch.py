@@ -67,7 +67,7 @@ flags = {
 
     ],
     "all": [
-        "-DCLOUDIST_SERVER"
+        "-DCLOUDIST_SERVER",
         f"-DPROJECT_NAME=\"{projectName}\"",
         "-MMD", #Gera um ficheiro .d com as dependências de cada ficheiro .cpp
         "-MP", #Gera um ficheiro .d mesmo que o ficheiro .cpp não tenha dependências, evitando erros de "file not found" quando um ficheiro .h é eliminado
