@@ -158,9 +158,9 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 
 
 
-int cloudIst_disconnect(void){
-    //O server deve agora um read o ja estar a espera
-
+int cloudIst_disconnect(Client* client){
+    char request = DISCONNECT_OP_CODE;
+    if (write_all(client->req_fd, &request, sizeof(request)) != 1) return 1;
     return 0;
 }
 
@@ -175,11 +175,18 @@ int cloudIst_define(VMType vm_type,Client* client) {
     return response[0] != 0;
 }
 
-int cloudIst_reserve(Reservation reservation) {
-    (void) reservation;
-    //TODO: send reserve command to the server (through the request pipe) and wait for the response (through the response pipe)
-    printf("Implement me pls\n");
-    return 0;
+int cloudIst_reserve(Reservation reservation,Client* client) {
+    char request[RESERVE_REQUEST_SIZE(reservation.items_count)];
+    encodeReserveRequestHeader(request, reservation.id, reservation.items_count);
+    for (size_t i = 0; i < reservation.items_count; i++)
+    {
+        encodeReserveItem(request +RESERVE_REQUEST_HEADER_SIZE+ RESERVE_ITEM_SIZE * i, &reservation.items[i]);
+    }
+    if (write_all(client->req_fd,request, sizeof(request)) != 1) return 1;
+
+    char response[RESULT_RESPONSE_SIZE];
+    if (read_all(client->resp_fd,response, sizeof(response)) != 1) return 1;
+    return response[0] != 0;
 }
 
 int cloudIst_run(char *reservation_id) {
@@ -210,7 +217,7 @@ int send_command(ParsedCommand *cmd,Client* client) {
             break;
 
         case CMD_RESERVE:
-            if (cloudIst_reserve(cmd->data.reservation)) {
+            if (cloudIst_reserve(cmd->data.reservation,client)) {
                 fprintf(stderr, "Error making reservation %s\n", cmd->data.reservation.id);
             } else {
                 fprintf(stdout, "Reserved %s\n", cmd->data.reservation.id);

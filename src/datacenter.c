@@ -32,6 +32,26 @@ void datacenter_init(DataCenter *dc) {
 
 }
 
+
+void closeSession(DataCenter* dc, Client*client)
+{
+  close(client->req_fd);
+  close(client->resp_fd);
+  client->req_fd = -1;
+  client->resp_fd = -1;
+  client->connected = 0;
+  pthread_mutex_lock(&dc->lock);
+  for (size_t i = 0; i < dc->num_reservations; i++) {
+    Reservation *res = dc->reservations[i];
+    if (res->clientID == client->id && res->state == RES_STATE_PENDING) {
+      reservation_destroy(dc, res);
+      break;
+    }
+  }
+  pthread_mutex_unlock(&dc->lock);
+  printf("Cliente %d desconectado.\n",client->id);
+}
+
 void processClientMessage(DataCenter* dc, Client* client, int opcode)
 {
   switch (opcode)
@@ -42,8 +62,8 @@ void processClientMessage(DataCenter* dc, Client* client, int opcode)
 
       if (!processDefine(client, &vmtype))
       {
-        fprintf(stderr, "Failed to process define message.\n");
-        //close session
+        fprintf(stderr, "Falho ao processa o define.\n");
+        closeSession(dc,client);
         break;
       }
       pthread_mutex_lock(&dc->lock);
@@ -51,28 +71,53 @@ void processClientMessage(DataCenter* dc, Client* client, int opcode)
       pthread_mutex_unlock(&dc->lock);
       if(defineResult != 0){
         fprintf(stderr, "Failed to define VM.\n");
-        pthread_mutex_unlock(&dc->lock);
-        break;
       } else
       {
         printf("VM successfully defined!\n");
       }
       char res = defineResult ? 1 : 0;
-      if (write_all(client->resp_fd, &res, 1) != 0)
+      if (write_all(client->resp_fd, &res, 1) != 1)
       {
-        //fechar sessao
+        fprintf(stderr, "Falho ao mandar a resposta.\n");
+        closeSession(dc,client);
       }
 
       break;
     }
   case RESERVE_OP_CODE:
-    break;
+    {
+      Reservation reservation = {};
+      if (!processResserve(client, &reservation))
+      {
+        fprintf(stderr, "Falho ao processar o reserve.\n");
+        closeSession(dc,client);
+        break;
+      }
+      reservation.clientID = client->id;
+      pthread_mutex_lock(&dc->lock);
+      int reserveResult = datacenter_reserve(dc, &reservation);
+      pthread_mutex_unlock(&dc->lock);
+      if(reserveResult != 0){
+        fprintf(stderr, "Failed to reserve.\n");
+      } else
+      {
+        printf("Reserve successfully completed!\n");
+      }
+      char res = reserveResult ? 1 : 0;
+      if (write_all(client->resp_fd, &res, 1) != 1) {
+        fprintf(stderr, "Falho ao mandar a resposta.\n");
+        closeSession(dc,client);
+      }
+
+      break;
+    }
   case RUN_OP_CODE:
     break;
 
   case LIST_OP_CODE:
     break;
   default:
+    closeSession(dc,client);
     break;
   }
 }

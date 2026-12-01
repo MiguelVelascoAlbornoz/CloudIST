@@ -99,8 +99,8 @@ void encodeReserveRequestHeader(char buffer[RESERVE_REQUEST_HEADER_SIZE], const 
 void encodeReserveItem(char buffer[RESERVE_ITEM_SIZE], const ReservationItem* item)
 {
     memset(buffer, 0, RESERVE_ITEM_SIZE);
-    memccpy(buffer, item->vm_type_id, 0, MAX_VM_ID_STRING);
-    buffer += MAX_VM_ID_STRING;
+    memccpy(buffer, item->vm_type_id, 0, MAX_STRING_SIZE);
+    buffer += MAX_STRING_SIZE;
     memcpy(buffer, &item->amount, sizeof(size_t));
     buffer += sizeof(size_t);
     memcpy(buffer, &item->server_id, sizeof(size_t));
@@ -115,8 +115,8 @@ void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 
 
 void decodeReserveItem(const char buffer[RESERVE_ITEM_SIZE], ReservationItem* item)
 {
-    memcpy(item->vm_type_id, buffer, MAX_VM_ID_STRING);
-    buffer += MAX_VM_ID_STRING;
+    memcpy(item->vm_type_id, buffer, MAX_STRING_SIZE);
+    buffer += MAX_STRING_SIZE;
     memcpy(&item->amount, buffer, sizeof(size_t));
     buffer += sizeof(size_t);
     memcpy(&item->server_id, buffer, sizeof(size_t));

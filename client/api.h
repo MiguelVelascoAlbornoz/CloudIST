@@ -40,7 +40,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 
 /// Disconnects from an CloudIst server.
 /// @return 0 in case of success, 1 otherwise.
-int cloudIst_disconnect(void);
+int cloudIst_disconnect(Client* client);
 
 
 /// @param VMType vm_type
@@ -51,7 +51,7 @@ int cloudIst_define(VMType vm_type,Client* client);
 /// Creates a new reservation for repective items
 /// @param Reservation reservation
 /// @return 0 if the reservation was created successfully, 1 otherwise.
-int cloudIst_reserve(Reservation reservation);
+int cloudIst_reserve(Reservation reservation,Client* client);
 
 /// Starts the given reservation
 /// @param reservation_id string that identifies the reservation
