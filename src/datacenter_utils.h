@@ -66,7 +66,13 @@ int reservation_commit(DataCenter *dc, Reservation *reservation);
  * @return NULL if not found or not in RES_STATE_PENDING (error is printed).
  */
 Reservation *find_pending_reservation(DataCenter *dc, const char *reservation_id);
-
+/**
+ * @brief
+ * Esta função le do file descriptor do cliente para inicializar o reserve e os seus items.
+* Caso a função tenha falhado o reserve fica mal inicializado ou a meias e deve ser descartado.
+ * @return  1 caso tenha sido criado corretamente 0 caso contrario. Tambem 0 se não ha nenhum item associado a VM
+ */
+int processResserve(Client*client,Reservation* res);
 /**
  * @brief
  * Esta função lé do file descriptor do cliente para criar o vmtype.

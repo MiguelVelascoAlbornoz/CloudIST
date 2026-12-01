@@ -63,6 +63,7 @@ typedef struct Reservation {
     size_t running_vms;
     VM *vms[MAX_RESERVATION_VMS];   // puntero a tipo incompleto: válido en C
     size_t num_vms;
+    unsigned int clientID;
     ReservationState state;
 } Reservation;
 

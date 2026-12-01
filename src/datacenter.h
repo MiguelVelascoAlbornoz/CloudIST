@@ -62,7 +62,10 @@ typedef struct DataCenter {
  */
 void processClientMessage(DataCenter* dc, Client* client, int opcode);
 
-
+/**
+ * Fecha os files descriptors do cliente e elimina as reservas desse cliente em estado pendentes.
+ */
+void closeSession(DataCenter* dc, Client*client);
 /**
  * @brief
  * Bloqueia o thread ate recever uma mensagem do client dado.

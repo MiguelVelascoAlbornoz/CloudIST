@@ -418,6 +418,22 @@ int processDefine(Client *client, VMType *vmtype)
 	return 1;
 }
 
+int processResserve(Client*client,Reservation* reservation)
+{
+	char requestHeader[RESERVE_REQUEST_HEADER_SIZE-1];
+	if (read_all(client->req_fd, requestHeader, sizeof(requestHeader)) != 1) return 0;
+	decodeReserveRequestHeader(requestHeader, reservation->id, &reservation->items_count);
+	if (reservation->items_count == 0) return 0;
+	for (size_t i = 0; i < reservation->items_count; i++)
+	{
+		char requestItem[RESERVE_ITEM_SIZE];
+		if (read_all(client->req_fd, requestItem, RESERVE_ITEM_SIZE) != 1) return 0;
+		decodeReserveItem(requestItem, &reservation->items[i]);
+	}
+	return 1;
+}
+
+
 int process_command(int fd, DataCenter *dc)
 {
 

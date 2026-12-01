@@ -87,14 +87,23 @@ int main(){
 
     int ret = 0;
 
-    if (cloudIst_disconnect() != 0)
+    if (cloudIst_disconnect(&client) != 0)
         ret = 1;
-    
+
+    unlink(req_pipe_path);
+    unlink(resp_pipe_path);
+    if (close(client.req_fd) == -1)
+    {
+        ret = 1;
+    }
+    if (close(client.resp_fd) == -1)
+    {
+        ret = 1;
+    }
     if (close(input_fd) == -1) {
         perror("Error closing input file");
-        return 1;
+        ret = 1;
     }
-
     return ret;
 }
 

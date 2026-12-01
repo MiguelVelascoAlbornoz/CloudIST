@@ -115,8 +115,8 @@ void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 
 
 void decodeReserveItem(const char buffer[RESERVE_ITEM_SIZE], ReservationItem* item)
 {
-    memcpy(item->vm_type_id, buffer, MAX_VM_ID_STRING);
-    buffer += MAX_VM_ID_STRING;
+    memcpy(item->vm_type_id, buffer, MAX_STRING_SIZE);
+    buffer += MAX_STRING_SIZE;
     memcpy(&item->amount, buffer, sizeof(size_t));
     buffer += sizeof(size_t);
     memcpy(&item->server_id, buffer, sizeof(size_t));
