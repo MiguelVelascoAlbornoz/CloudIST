@@ -50,9 +50,9 @@ int main(){
     const char *resp_pipe_path = RESP_PIPE_PATH;
     const char *register_pipe_path = REGISTER_PIPE_PATH;
     #ifndef _DEBUG
-    *req_pipe_path = argv[2];
-    *resp_pipe_path = argv[3];
-    *register_pipe_path = argv[4];
+    req_pipe_path = argv[2];
+    resp_pipe_path = argv[3];
+    register_pipe_path = argv[4];
     if (argc == 6) {
 
         const char* dot = strrchr(argv[5], '.');

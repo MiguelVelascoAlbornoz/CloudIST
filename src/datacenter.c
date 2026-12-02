@@ -102,10 +102,7 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
     } while (bytes < 0  && errno == EINTR);
     //Mensagem invalida, tenta outra vez
     //Nem vale a pena mandar alguma resposta
-    if (bytes != CONNECT_REQUEST_SIZE || buffer[0] != CONNECT_OP_CODE){
-      close(register_fd);
-      continue;
-    }
+    if (bytes != CONNECT_REQUEST_SIZE || buffer[0] != CONNECT_OP_CODE){ continue;}
     //Interpretar a resposta
     char req_pipe_path[MAX_PIPE_PATH_LENGTH];
     char resp_pipe_path[MAX_PIPE_PATH_LENGTH];
@@ -114,7 +111,7 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
     //Uma vez a mensagem foi interpretada obtemos os files descriptors do cliente
     //Entanto isto, o cliente fica a espera do server fazer open a ambos fd
     int req_fd = open(req_pipe_path, O_RDONLY);
-    if (req_fd < 0)continue;
+    if (req_fd < 0) continue;
 
     int resp_fd = open(resp_pipe_path, O_WRONLY);
     if (resp_fd < 0)
