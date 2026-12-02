@@ -151,7 +151,7 @@ void encodeListResponseHeader(char buffer[LIST_RESPONSE_HEADER_SIZE], char resul
  * @brief Mete uma VM no buffer com o formato (char[]) vm_id | (char[]) vm_type_id | (int) client_id | (size_t) server_id | (char) vm_state
  * Mandar do server ao cliente
  */
-void encodeListItem(char buffer[LIST_ITEM_SIZE], const VMInfo* vm);
+void encodeListItem(char buffer[LIST_ITEM_SIZE],const char vmID[MAX_VM_ID_STRING],const char vmTypeID[MAX_STRING_SIZE],int clientID,size_t serverID,char vmState);
 
 /**
  * @brief
@@ -163,6 +163,6 @@ void decodeListResponseHeader(const char buffer[LIST_RESPONSE_HEADER_SIZE], char
 /** @brief
  * Decodificar do algo mandado pelo server no cliente
  * */
-void decodeListItem(const char buffer[LIST_ITEM_SIZE], VMInfo* vm);
+void decodeListItem(const char buffer[LIST_ITEM_SIZE],char vmID[MAX_VM_ID_STRING],char vmTypeID[MAX_STRING_SIZE],int *clientID,size_t *serverID,char *vmState);
 
 #endif

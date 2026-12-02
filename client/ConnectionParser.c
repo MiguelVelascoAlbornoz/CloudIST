@@ -1,4 +1,4 @@
-#include "ConnectionParser.h"
+#include "../client/ConnectionParser.h"
 
 #include <string.h>
 
@@ -136,7 +136,6 @@ void decodeRunRequest(const char buffer[RUN_REQUEST_SIZE - 1], char reservation_
     memcpy(reservation_id, buffer, MAX_STRING_SIZE);
 }
 
-
 void encodeListResponseHeader(char buffer[LIST_RESPONSE_HEADER_SIZE], char result, size_t num_vms)
 {
     memset(buffer, 0, LIST_RESPONSE_HEADER_SIZE);
@@ -144,39 +143,37 @@ void encodeListResponseHeader(char buffer[LIST_RESPONSE_HEADER_SIZE], char resul
     buffer += 1;
     memcpy(buffer, &num_vms, sizeof(size_t));
 }
+void  decodeListResponseHeader(const char buffer[LIST_RESPONSE_HEADER_SIZE], char* result, size_t* num_vms)
+{
+    memcpy(result, buffer, sizeof(char));
+    buffer += 1;
+    memcpy(num_vms,buffer, sizeof(size_t));
+}
 
-void encodeListItem(char buffer[LIST_ITEM_SIZE], const VMInfo* vm)
+void encodeListItem(char buffer[LIST_ITEM_SIZE],const char vmID[MAX_VM_ID_STRING],const char vmTypeID[MAX_STRING_SIZE],int clientID,size_t serverID,char vmState)
 {
     memset(buffer, 0, LIST_ITEM_SIZE);
-    memccpy(buffer, vm->vm_id, 0, MAX_VM_ID_STRING);
+    memccpy(buffer, vmID, 0, MAX_VM_ID_STRING);
     buffer += MAX_VM_ID_STRING;
-    memccpy(buffer, vm->vm_type_id, 0, MAX_STRING_SIZE);
+    memccpy(buffer, vmTypeID, 0, MAX_STRING_SIZE);
     buffer += MAX_STRING_SIZE;
-    memcpy(buffer, &vm->client_id, sizeof(int));
+    memcpy(buffer, &clientID, sizeof(int));
     buffer += sizeof(int);
-    memcpy(buffer, &vm->server_id, sizeof(size_t));
+    memcpy(buffer, &serverID, sizeof(size_t));
     buffer += sizeof(size_t);
-    buffer[0] = vm->vm_state;
+    buffer[0] = vmState;
 }
 
-void decodeListResponseHeader(const char buffer[LIST_RESPONSE_HEADER_SIZE], char* result, size_t* num_vms)
+void decodeListItem(const char buffer[LIST_ITEM_SIZE],char vmID[MAX_VM_ID_STRING],char vmTypeID[MAX_STRING_SIZE],int *clientID,size_t *serverID,char *vmState)
 {
-    *result = buffer[0];
-    buffer += 1;
-    memcpy(num_vms, buffer, sizeof(size_t));
+    memcpy(vmID, buffer, MAX_VM_ID_STRING);
+    buffer += MAX_VM_ID_STRING;
+    memcpy(vmTypeID, buffer, MAX_STRING_SIZE);
+    buffer += MAX_STRING_SIZE;
+    memcpy(clientID, buffer, sizeof(int));
+    buffer += sizeof(int);
+    memcpy(serverID, buffer, sizeof(size_t));
+    buffer += sizeof(size_t);
+    *vmState = buffer[0];
 }
 
-void decodeListItem(const char buffer[LIST_ITEM_SIZE], VMInfo* vm)
-{
-    memcpy(vm->vm_id, buffer, MAX_VM_ID_STRING);
-    vm->vm_id[MAX_VM_ID_STRING - 1] = '\0';
-    buffer += MAX_VM_ID_STRING;
-    memcpy(vm->vm_type_id, buffer, MAX_STRING_SIZE);
-    vm->vm_type_id[MAX_STRING_SIZE - 1] = '\0';
-    buffer += MAX_STRING_SIZE;
-    memcpy(&vm->client_id, buffer, sizeof(int));
-    buffer += sizeof(int);
-    memcpy(&vm->server_id, buffer, sizeof(size_t));
-    buffer += sizeof(size_t);
-    vm->vm_state = buffer[0];
-}

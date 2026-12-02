@@ -410,29 +410,6 @@ int insertEntryInVectorCallback(const char* entryName, void* context) {
 	return 1;
 }
 
-int processDefine(Client *client, VMType *vmtype)
-{
-	char request[DEFINE_REQUEST_SIZE-1];
-	if (read_all(client->req_fd,request,sizeof(request)) != 1) return 0;
-	decodeDefineRequest(request, vmtype->id, vmtype->input_folder, vmtype->exec_path, &vmtype->required.ram, &vmtype->required.disk, &vmtype->required.cpu);
-	return 1;
-}
-
-int processResserve(Client*client,Reservation* reservation)
-{
-	char requestHeader[RESERVE_REQUEST_HEADER_SIZE-1];
-	if (read_all(client->req_fd, requestHeader, sizeof(requestHeader)) != 1) return 0;
-	decodeReserveRequestHeader(requestHeader, reservation->id, &reservation->items_count);
-	if (reservation->items_count == 0) return 0;
-	for (size_t i = 0; i < reservation->items_count; i++)
-	{
-		char requestItem[RESERVE_ITEM_SIZE];
-		if (read_all(client->req_fd, requestItem, RESERVE_ITEM_SIZE) != 1) return 0;
-		decodeReserveItem(requestItem, &reservation->items[i]);
-	}
-	return 1;
-}
-
 
 int process_command(int fd, DataCenter *dc)
 {

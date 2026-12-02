@@ -99,7 +99,6 @@ void closeClientPipes(Client *client)
     client->resp_fd = -1;
 }
 
-
 int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char const* server_pipe_path,Client *client) {
     //Assume-se que o pipe para registar clientes do lado do servidor ja existe.
     //Tambem que o server tem algum open no registo á espera de alguem se conectar.
@@ -156,8 +155,6 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
     return 0;
 }
 
-
-
 int cloudIst_disconnect(Client* client){
     char request = DISCONNECT_OP_CODE;
     if (write_all(client->req_fd, &request, sizeof(request)) != 1) return 1;
@@ -189,18 +186,41 @@ int cloudIst_reserve(Reservation reservation,Client* client) {
     return response[0] != 0;
 }
 
-int cloudIst_run(char *reservation_id) {
-    (void) reservation_id;
-    //TODO: send run/arranca command to the server (through the request pipe) and wait for the response (through the response pipe)
-    printf("Implement me pls\n");
-    return 0;
+int cloudIst_run(char *reservation_id,Client* client) {
+    char request[RUN_REQUEST_SIZE];
+    encodeRunRequest(request, reservation_id);
+    if (write_all(client->req_fd,request, sizeof(request)) != 1) return 1;
+
+    char response[RESULT_RESPONSE_SIZE];
+    if (read_all(client->resp_fd,response, sizeof(response)) != 1) return 1;
+    return response[0] != 0;
 }
 
-int cloudIst_list_vms() {
-    //TODO: send List command to the server (through the request pipe) and wait for the response (through the response pipe)
-    printf("Implement me pls\n");
+int cloudIst_list_vms(Client* client) {
+    char request = LIST_OP_CODE;
+    if (write_all(client->req_fd, &request, sizeof(request)) != 1) return 1;
 
-    //TODO: dont forget to print output to stdout using the format from function print_vm()
+    char header[LIST_RESPONSE_HEADER_SIZE];
+    if (read_all(client->resp_fd, header, sizeof(header)) != 1) return 1;
+    size_t num_vms;
+    char result;
+    decodeListResponseHeader(header,&result,&num_vms);
+    if (result != 0) return 1;
+    for (size_t i = 0; i < num_vms; i++)
+    {
+        char item[LIST_ITEM_SIZE];
+        if (read_all(client->resp_fd, item, sizeof(item)) != 1) return 1;
+        char vm_id[MAX_VM_ID_STRING];
+        char vm_type_id[MAX_STRING_SIZE];
+        size_t server_id;
+        char vm_state;
+        int clientID;
+        decodeListItem(item,vm_id,vm_type_id,&clientID,&server_id,&vm_state);
+        print_vm(vm_id,vm_type_id,server_id,vm_state);
+    }
+
+
+
     return 0;
 }
 
@@ -225,7 +245,7 @@ int send_command(ParsedCommand *cmd,Client* client) {
             break;
 
         case CMD_EXECUTE:
-            if (cloudIst_run(cmd->data.id)) {
+            if (cloudIst_run(cmd->data.id,client)) {
                 fprintf(stderr, "Failed to execute reservation %s.\n", cmd->data.id);
             } else {
                 printf("Running reservation %s\n", cmd->data.id);
@@ -233,7 +253,7 @@ int send_command(ParsedCommand *cmd,Client* client) {
             break;
 
         case CMD_LIST:
-            if (cloudIst_list_vms()) {
+            if (cloudIst_list_vms(client)) {
                 fprintf(stderr, "Failed to list VMs.\n");
             } else {
                 printf("show list");

@@ -2,6 +2,7 @@
 #include "datacenter.h"
 #include "datacenter_utils.h"
 #include "utils/vector.h"
+#include "MessageProcessor.h"
 
 
 #include <dirent.h>
@@ -58,64 +59,24 @@ void processClientMessage(DataCenter* dc, Client* client, int opcode)
   {
   case DEFINE_OP_CODE:
     {
-      VMType vmtype;
-
-      if (!processDefine(client, &vmtype))
-      {
-        fprintf(stderr, "Falho ao processa o define.\n");
-        closeSession(dc,client);
-        break;
-      }
-      pthread_mutex_lock(&dc->lock);
-      int defineResult = datacenter_define_VM(dc, &vmtype);
-      pthread_mutex_unlock(&dc->lock);
-      if(defineResult != 0){
-        fprintf(stderr, "Failed to define VM.\n");
-      } else
-      {
-        printf("VM successfully defined!\n");
-      }
-      char res = defineResult ? 1 : 0;
-      if (write_all(client->resp_fd, &res, 1) != 1)
-      {
-        fprintf(stderr, "Falho ao mandar a resposta.\n");
-        closeSession(dc,client);
-      }
-
+      ressolveDefine(dc, client);
       break;
     }
   case RESERVE_OP_CODE:
     {
-      Reservation reservation = {};
-      if (!processResserve(client, &reservation))
-      {
-        fprintf(stderr, "Falho ao processar o reserve.\n");
-        closeSession(dc,client);
-        break;
-      }
-      reservation.clientID = client->id;
-      pthread_mutex_lock(&dc->lock);
-      int reserveResult = datacenter_reserve(dc, &reservation);
-      pthread_mutex_unlock(&dc->lock);
-      if(reserveResult != 0){
-        fprintf(stderr, "Failed to reserve.\n");
-      } else
-      {
-        printf("Reserve successfully completed!\n");
-      }
-      char res = reserveResult ? 1 : 0;
-      if (write_all(client->resp_fd, &res, 1) != 1) {
-        fprintf(stderr, "Falho ao mandar a resposta.\n");
-        closeSession(dc,client);
-      }
-
+      ressolveReserve(dc, client);
       break;
     }
   case RUN_OP_CODE:
-    break;
-
+    {
+      resolveRun(dc, client);
+      break;
+    }
   case LIST_OP_CODE:
-    break;
+    {
+      resolveList(dc, client);
+      break;
+    }
   default:
     closeSession(dc,client);
     break;

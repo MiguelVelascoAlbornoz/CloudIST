@@ -56,11 +56,11 @@ int cloudIst_reserve(Reservation reservation,Client* client);
 /// Starts the given reservation
 /// @param reservation_id string that identifies the reservation
 /// @return 0 if the reservation was started succefully, 1 otherwise.
-int cloudIst_run(char* reservation_id);
+int cloudIst_run(char* reservation_id,Client* client);
 
 /// lists all the vms of the client that are associated to reservations 
 /// @return 0 if the reservation was started succefully, 1 otherwise.
-int cloudIst_list_vms();
+int cloudIst_list_vms(Client* client);
 
 /// Send the command cmd to the server
 /// @param cmd The command after being parsed
