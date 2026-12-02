@@ -237,14 +237,14 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 
   dc->num_servers = num_servers;
   dc->configured = 1;
-
-  /*if (askDataCenterThread(dc,&dc->waitThread,waitingThread,dc) <= 0) {
+  dc->shutting_down = 0;
+  if (askDataCenterThread(dc,&dc->waitThread,waitingThread,dc) <= 0) {
     fprintf(stderr, "Falhou a criação de um thread necessario para a execução d eum programa\n");
     datacenter_destroy(dc);
-    destroyVector(&configFiles);
+    //destroyVector(&configFiles);
     return 1;
   }
-
+/*
   datacenterLoadConfigFiles(dc,&configFiles,resources->inputDir);
   destroyVector(&configFiles);*/
 

@@ -127,12 +127,14 @@ void resolveList(DataCenter* dc, Client* client)
     }
 
     //Mandar endoce do header
-    char* response = malloc(LIST_RESPONSE_SIZE(total)); //Usar malloc pois se o mensagem for grande o suficiente a stack pode nao ter memoria suficiente
+    size_t total_size = LIST_RESPONSE_SIZE(total);
+    char* response = malloc(total_size); //Usar malloc pois se o mensagem for grande o suficiente a stack pode nao ter memoria suficiente
     if (!response)
     {
         fprintf(stderr, "Falho tentando reservar memoria para mandar uma resposta.\n");
         pthread_mutex_unlock(&dc->lock);
         closeSession(dc, client);
+        free(response);
         return;
     }
     encodeListResponseHeader(response, 0, total);
@@ -152,7 +154,7 @@ void resolveList(DataCenter* dc, Client* client)
     pthread_mutex_unlock(&dc->lock);
 
     //Mandar
-    if (write_all(client->resp_fd, response, sizeof(response)) != 1)
+    if (write_all(client->resp_fd, response, total_size) != 1)
     {
         fprintf(stderr, "Falho ao mandar a resposta.\n");
         closeSession(dc, client);

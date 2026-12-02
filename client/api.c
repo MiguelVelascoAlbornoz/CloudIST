@@ -256,7 +256,7 @@ int send_command(ParsedCommand *cmd,Client* client) {
             if (cloudIst_list_vms(client)) {
                 fprintf(stderr, "Failed to list VMs.\n");
             } else {
-                printf("show list");
+                //printf("show list");
             }
             break;
 
