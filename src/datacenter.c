@@ -156,8 +156,17 @@ int waitForClientMessage(Client* client){
 }
 
 void datacenter_destroy(DataCenter *dc) {
+  if (dc->clientsWorkers.data) {
+    closeClientsBuffer(&dc->clientsBuffer);
+    for (size_t i = 0; i < dc->numWorkers; i++)
+      pthread_join(*(pthread_t*)getAtVector(&dc->clientsWorkers, i), NULL);
+    destroyVector(&dc->clientsWorkers);   // pone data = NULL
+  }
+  destroyLinkedList(&dc->clientsBuffer.clientsQueue);
   pthread_mutex_destroy(&dc->threadCreationMutex);
   pthread_mutex_destroy(&dc->lock);
+  pthread_mutex_destroy(&dc->clientsBuffer.lock);
+  pthread_cond_destroy(&dc->clientsBuffer.canGetItem);
   pthread_cond_destroy(&dc->cond);
   if (path_exists(CLOUDIST_ROOT))
   {
@@ -203,6 +212,8 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
     fprintf(stderr, "Failed to allocate memory for servers.\n");
     return 1;
   }
+  pthread_mutex_init( &dc->clientsBuffer.lock,NULL);
+  pthread_cond_init(&dc->clientsBuffer.canGetItem,NULL);
   pthread_mutex_init(&dc->threadCreationMutex, NULL);
   pthread_mutex_init(&dc->lock,NULL);
   pthread_cond_init(&dc->cond,NULL);
@@ -241,6 +252,31 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
     //destroyVector(&configFiles);
     return 1;
   }
+  dc->clientsBuffer.shouldClose =0;
+  initLinkedList(&dc->clientsBuffer.clientsQueue,sizeof(Client));
+  if (!reserveVector(&dc->clientsWorkers,sizeof(pthread_t),dc->maxClients))
+  {
+    fprintf(stderr,"Erro na criação do vector de threads\n");
+    datacenter_destroy(dc);
+    return 1;
+  }
+  //Criação dos threads workers
+  size_t created = 0;
+  for (size_t i = 0; i < dc->maxClients; i++) {
+    pthread_t* tid = getAtVector(&dc->clientsWorkers, i);
+    if (pthread_create(tid, NULL, clientWorker, dc) != 0) {
+      fprintf(stderr, "Erro na criação do worker %zu\n", i);
+      break;
+    }
+    created++;
+  }
+  //Caso algum tenha falhado destroy-se o server
+  dc->numWorkers = created;
+
+  if (created == 0) {
+    datacenter_destroy(dc);
+    return 1;
+  }
 /*
   datacenterLoadConfigFiles(dc,&configFiles,resources->inputDir);
   destroyVector(&configFiles);*/
@@ -248,7 +284,17 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 
   return 0;
 }
-
+void* clientWorker(void* arg) {
+  DataCenter* dc = arg;
+  Client c;
+  while (getClient(&dc->clientsBuffer, &c)) {
+    while (c.connected) { //Ciclo de esperar a mensagem e processar ate o cliente solicitar o fecho
+      int op = waitForClientMessage(&c);
+      processClientMessage(dc, &c, op); //Quando o cliente fica desconectado simplesmente passa-se a esperar o proximo cliente
+    }
+  }
+  return NULL;
+}
 int datacenter_define_VM(DataCenter *dc, VMType *type){
   if (!dc->configured) {
     fprintf(stderr, "Data Center needs to be configured!\n");

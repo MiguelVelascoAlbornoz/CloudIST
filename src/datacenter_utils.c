@@ -109,6 +109,36 @@ int reservation_validate(DataCenter *dc, Reservation *reservation) {
 	return 0;
 }
 
+int putClient(ClientsBuffer* buffer, Client* client)
+{
+	pthread_mutex_lock(&buffer->lock);
+	int res = !buffer->shouldClose && pushAtEndLinkedList(&buffer->clientsQueue, client);
+	if (res) pthread_cond_signal(&buffer->canGetItem);
+	pthread_mutex_unlock(&buffer->lock);
+	return res;
+}
+int getClient(ClientsBuffer* buffer,Client *client)
+{
+	pthread_mutex_lock(&buffer->lock);
+	while (buffer->clientsQueue.start == NULL && !buffer->shouldClose) pthread_cond_wait(&buffer->canGetItem,&buffer->lock);
+	if (buffer->shouldClose)
+	{
+		pthread_mutex_unlock(&buffer->lock);
+		return 0; //fechar foi solicitado
+	}
+	memcpy(client, buffer->clientsQueue.start->data, sizeof(Client));
+	popAtStartLinkedList(&buffer->clientsQueue);
+	pthread_mutex_unlock(&buffer->lock);
+	return 1;
+}
+void closeClientsBuffer(ClientsBuffer* buffer)
+{
+	pthread_mutex_lock(&buffer->lock);
+		buffer->shouldClose=1;
+		pthread_cond_broadcast(&buffer->canGetItem);
+	destroyLinkedList(&buffer->clientsQueue);
+	pthread_mutex_unlock(&buffer->lock);
+}
 /**
  * Rolls back the changes made by a reservation operation.
  * 

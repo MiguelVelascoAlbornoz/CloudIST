@@ -10,6 +10,8 @@
 
 
 
+
+
 /**
  * Checks if a VMType with the given id exists.
  * 
@@ -157,6 +159,24 @@ typedef struct {
     Vector* configFiles;
 } InsertVectorContext;
 
+/**
+ * @brief Insere um novo cliente na queue de processamento de clientes
+ * @return 1 em caso de sucesso e 0 caso contrario
+ */
+int putClient(ClientsBuffer* buffer, Client* client);
+/**
+ *  @brief
+ *  Obtem o primeiro cliente da queue de processamento de clientes,
+ *  se não houver o thread fica bloqueado ate haver ou ate ser solicitado o fecho
+ *  @param client Escreve neste pointer o valor do client que chegou
+ *  @return 1 se o buffer esta aberto e portanto obteve-se um cliente ou 0 se o buffer fechou
+ */
+int getClient(ClientsBuffer* buffer,Client *client);
+/**
+  * @brief
+  * Acorda todos os thread á espera de um cliente e liberta a memoria da linkedList
+ */
+void closeClientsBuffer(ClientsBuffer* buffer);
 /**
  * @brief Callback chamado por cada ficheiro obtido de um diretorio que insere o nome desse ficheiro num vetor segundo uns filtros.
  * Não certifica que entryName seja um ficheiro, ainda poderia ser um diretorio

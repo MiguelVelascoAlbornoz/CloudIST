@@ -8,6 +8,7 @@
 #include "constants.h"
 #include "filesystem.h"
 #include "parser.h"
+#include "utils/LinkedList.h"
 #include "utils/vector.h"
 
 
@@ -34,8 +35,22 @@ typedef struct Server {
 } Server;
 
 
+typedef struct
+{
+	//Os thread produtores sempre depositam o cliente por atender no fim da lista e os consumidores simplesmente devem obter o elemento no inicio da lista e fazer pop dele
+	LinkedList clientsQueue;
+	pthread_mutex_t lock; //Garante que um thread pode obter elementos enquanto outro pode tentar meter.
+	//O thread consumidor deve ficar dormido ate o produtor meter algum elemento na lista se a lista estiver vazia.
+	pthread_cond_t  canGetItem;
+	int shouldClose;
+} ClientsBuffer;
+
+
+
 
 typedef struct DataCenter {
+	Vector clientsWorkers;
+	ClientsBuffer clientsBuffer;
 	Server *servers;			     // List of Servers.
 	size_t num_servers;              // Number of Servers.
 	pthread_mutex_t lock;//Mutex do cond
@@ -53,6 +68,8 @@ typedef struct DataCenter {
     size_t num_reservations;
 	pthread_mutex_t threadCreationMutex;
 	int configured;		      // Wheter the datacenter is configured or not.
+	int maxClients;
+	int numWorkers;
 } DataCenter;
 
 /**
@@ -74,6 +91,13 @@ void closeSession(DataCenter* dc, Client*client);
  * @return Devolve o opcode da mensagem
  */
 int waitForClientMessage(Client* client);
+
+/**
+ * @brief
+ * Este thread apenas termina apos o fecho do buffer dos clientes do datacenter
+ * @param arg Deve ser o datacenter
+ */
+void* clientWorker(void* arg);
 /**
  * @details
  * Esta função bloqueia a thread e apenas termina a chamada quando o cliente fica conectado com sucesso.

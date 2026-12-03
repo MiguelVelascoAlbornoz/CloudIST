@@ -80,6 +80,7 @@ int main(int argc, char **argv){
 	dc.availableThreads = maxClients;
 	dc.localCoresCount = localCoresCount;
 	dc.fifoPath = fifoPath;
+	dc.maxClients = maxClients;
 	if(datacenter_configure(&dc, servers, &resources) != 0){
 		fprintf(stderr, "Failed to configure Data Center.\n");
 		unlink(fifoPath);
@@ -99,6 +100,8 @@ int main(int argc, char **argv){
 		unlink(fifoPath);
 		return 1;
 	}
+
+
 while (1)
 {
 	Client client = {-1,-1,0,-1};

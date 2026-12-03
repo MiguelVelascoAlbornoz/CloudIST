@@ -20,7 +20,29 @@
 
 #define INITIAL_RESERVATION_MULTIPLIER 2
 
-
+/**
+ * @brief Inicializa um vetor já com n elementos válidos.
+ *
+ * Faz o mesmo que initVector, mas em vez de ficar vazio o vetor fica com
+ * size == n, pelo que os índices 0..n-1 podem ser usados logo com
+ * getAtVector, getFromVector e setToVector, sem passar por push_back.
+ *
+ * A capacidade fica com max(n, INITIAL_RESERVED_MEMORY), respeitando a
+ * capacidade mínima do vetor. A memória é zerada (calloc), por isso os
+ * elementos são válidos e têm bytes a 0, mas o utilizador não deve depender
+ * disso e deve escrever em cada elemento antes de o ler.
+ *
+ * @param vector    Ponteiro para o vetor a inicializar (não pode ser NULL e
+ *                  não deve estar já inicializado, senão a memória anterior
+ *                  é perdida).
+ * @param dataSize  Tamanho em bytes de cada elemento. Deve ser > 0.
+ * @param n         Número de elementos que o vetor terá após a chamada.
+ * @return 1 em caso de sucesso; 0 se dataSize == 0, se n * dataSize
+ *         overflow ou se a alocação falhar. Em caso de falha o vetor fica
+ *         com data == NULL, size == 0 e capacity == 0 (não é preciso
+ *         chamar destroyVector).
+ */
+int reserveVector(Vector* vector, size_t dataSize, size_t n);
 /**
  * @struct Vector
  * @brief Estrutura do vetor dinâmico.
