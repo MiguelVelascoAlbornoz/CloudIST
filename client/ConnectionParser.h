@@ -26,7 +26,7 @@
 #define LIST_RESPONSE_HEADER_SIZE (sizeof(char) + sizeof(size_t))
 #define LIST_ITEM_SIZE (MAX_VM_ID_STRING + MAX_STRING_SIZE + sizeof(int) + sizeof(size_t) + sizeof(char))
 #define LIST_RESPONSE_SIZE(n) (LIST_RESPONSE_HEADER_SIZE + (n) * LIST_ITEM_SIZE)
-#define RESERVE_REQUEST_HEADER_SIZE (sizeof(char) + MAX_STRING_SIZE + sizeof(size_t))
+#define RESERVE_REQUEST_HEADER_SIZE (sizeof(char) + MAX_STRING_SIZE + sizeof(unsigned int)+ sizeof(size_t))
 #define RESERVE_ITEM_SIZE (MAX_STRING_SIZE + sizeof(size_t) * 2)
 #define RESERVE_REQUEST_SIZE(n) (RESERVE_REQUEST_HEADER_SIZE + (n) * RESERVE_ITEM_SIZE)
 
@@ -98,7 +98,7 @@ void decodeDefineRequest(const char buffer[DEFINE_REQUEST_SIZE - 1], char id[MAX
  * Os items sao escritos a seguir, um a um, com encodeReserveItem.
  * Mandar do cliente ao server
  */
-void encodeReserveRequestHeader(char buffer[RESERVE_REQUEST_HEADER_SIZE], const char reservation_id[MAX_STRING_SIZE], size_t items_count);
+void encodeReserveRequestHeader(char buffer[RESERVE_REQUEST_HEADER_SIZE], const char reservation_id[MAX_STRING_SIZE],unsigned int timeout, size_t items_count);
 
 /**
  * @brief
@@ -114,7 +114,7 @@ void encodeReserveItem(char buffer[RESERVE_ITEM_SIZE], const ReservationItem* it
  * O Opcode nao deve estar no buffer
  * Receber no server
  */
-void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 1], char reservation_id[MAX_STRING_SIZE], size_t* items_count);
+void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 1], char reservation_id[MAX_STRING_SIZE],unsigned int* timeout, size_t* items_count);
 
 /**
  * @brief

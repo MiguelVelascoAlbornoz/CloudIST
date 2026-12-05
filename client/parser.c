@@ -173,7 +173,18 @@ static int read_double(int fd, double *value, char *delimiter){
 
   return 0;
 }
+static int read_uint(int fd, unsigned int *value, char *delimiter) {
+  size_t tmp;
 
+  if (read_size_t(fd, &tmp, delimiter) != 0)
+    return -1;
+
+  if (tmp > UINT_MAX)
+    return -1;
+
+  *value = (unsigned int)tmp;
+  return 0;
+}
 /**
  * Parses a resource specification.
  *
@@ -301,7 +312,21 @@ int parse_double_arg(const char *str, double *out) {
   *out = value;
   return 0;
 }
+int parse_uint_arg(const char *str, unsigned int *out) {
+  char *end;
+  errno = 0;
 
+  if (str == NULL || str[0] == '\0' || str[0] == '-')
+    return 1;
+
+  unsigned long value = strtoul(str, &end, 10);
+
+  if (errno != 0 || *end != '\0' || value > UINT_MAX)
+    return 1;
+
+  *out = (unsigned int)value;
+  return 0;
+}
 Command get_next_command(int fd){
   char ch;
   char delimiter;
@@ -389,7 +414,11 @@ size_t parse_reserve(int fd, Reservation *reservation, size_t max_pairs){
     cleanup(fd, delimiter);
     return 0;
   }
-
+  if (read_uint(fd, &tmp.maxTime, &delimiter) != 0)
+  {
+    cleanup(fd, delimiter);
+    return 0;
+  }
   // Parse VM type and Number of VMs being reserved pairs.
   tmp.items_count = 0;
   while(tmp.items_count < max_pairs){
@@ -496,7 +525,7 @@ void parse_cmd(int fd, ParsedCommand* cmd) {
         " > D <TIPO_VM> <DIR_INPUTS> <CAMINHO_EXEC> <RAM> <DISCO> <VCPU>\n"
         "    Define a VM type and its required resources.\n"
         "\n"
-        " > R <ID_RESERVA> [<TIPO_VM> <QTD> <ID_SERVIDOR>]+\n"
+        " > R <ID_RESERVA> <MAX-TIME>[<TIPO_VM> <QTD> <ID_SERVIDOR>]+\n"
         "    Reserve one or more VMs on the specified servers.\n"    
         "\n"
         " > A <ID_RESERVA>\n"

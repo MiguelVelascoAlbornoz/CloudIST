@@ -302,20 +302,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 
   return 0;
 }
-void* clientWorker(void* arg) {
-  DataCenter* dc = arg;
-  Client c;
-  while (getClient(&dc->clientsBuffer, &c)) {
-    while (c.connected) { //Ciclo de esperar a mensagem e processar ate o cliente solicitar o fecho
-      int op = waitForClientMessage(&c);
-      processClientMessage(dc, &c, op); //Quando o cliente fica desconectado simplesmente passa-se a esperar o proximo cliente
-    }
-  }
-#ifdef _DEBUG
-  printf("Cliente desconectado.\n");
-#endif
-  return NULL;
-}
+
 int datacenter_define_VM(DataCenter *dc, VMType *type){
   if (!dc->configured) {
     fprintf(stderr, "Data Center needs to be configured!\n");
@@ -352,7 +339,11 @@ int datacenter_reserve(DataCenter *dc, Reservation *reservation) {
     fprintf(stderr, "Data Center needs to be configured!\n");
     return 1;
   }
-
+  if (reservation->maxTime < 1)
+  {
+    fprintf(stderr, "Invalid reservation time.\n");
+    return 1;
+  }
   if(reservation_validate(dc, reservation) != 0){
     return 1;
   }

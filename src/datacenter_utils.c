@@ -365,7 +365,9 @@ size_t spawn_all_vms(Reservation *res,double localCoresCount, size_t numServers,
 			CPULIMIT = 1200;
 		}
 		snprintf(limit, sizeof(limit), "%d", (int)(CPULIMIT));
-
+		struct timespec ts;
+		clock_gettime(CLOCK_MONOTONIC, &ts);
+		vm->creationTime = ts.tv_sec;
 		pid_t pid = fork();
 
 		if (pid < 0)
@@ -625,124 +627,7 @@ void datacenterLoadConfigFiles(DataCenter* dc, Vector* configFiles, const char *
 	free(tids); free(args); free(started);
 
 }
-typedef struct {
-	DataCenter *dc;
-	void*(*func) (void*);
-	void *arg;
-} ThreadCreationArgs;
-/**
- * @brief Simplesmente liberta um thread antes da sua morte. Sempre deve ser executado que um thread do sistema termine
- * @param p Deve ser um datacenter
- */
-static void releaseSlot(void *p) {
-	DataCenter *dc = p;
-	pthread_mutex_lock(&dc->threadCreationMutex);
-	dc->availableThreads++;
-	pthread_mutex_unlock(&dc->threadCreationMutex);
-}
-/**
- * @brief Esta função "substitue" a criação de um thread pois é ela quem realmente chama á função dada para o thread
- * Mas entre tanto garante a libertação de thread no sistema antes da sua destruição. É como uma função que simplifica a notificação do fim de um thread ao datacenter.
- * @param p informação nevcessaria para criar um thread e notifica-lo no sistema.
- */
-static void* threadWrapper(void *p) {
-	ThreadCreationArgs a = *(ThreadCreationArgs *)p;//Copia so o conteudo
-	free(p);
-	void *r = NULL;
-	//Isto faz com que o thread chame a funñçao releaseSlot durante o cleanup. Assim quando o thread termina de forma nao esperada garante-se um correto controlo do numero de threads ativos.
-	//Isto +e necessario pois se o thread utilizar pthread_exit o pthread_cancel nçao se garante o controlo do numero de threads existentes
-	pthread_cleanup_push(releaseSlot, a.dc);
-	r = a.func(a.arg);
-	
-	//Chama ao tal cleanup, releaseSlot
-	pthread_cleanup_pop(1);
-	return r;
-}
-int askDataCenterThread(DataCenter* dc,pthread_t* tid,void *(*func) (void *),void* args) {
-	pthread_mutex_lock(&dc->threadCreationMutex);
-	if (dc->availableThreads <= 0) {
-		pthread_mutex_unlock(&dc->threadCreationMutex);
-		return -1;
-	}
 
-
-	ThreadCreationArgs* a = malloc(sizeof(ThreadCreationArgs));
-	if (!a)
-	{
-		pthread_mutex_unlock(&dc->threadCreationMutex);
-		return -2;
-	}
-	dc->availableThreads--;//Se faz a resserva logo
-	pthread_mutex_unlock(&dc->threadCreationMutex);
-	a->dc = dc;
-	a->func = func;
-	a->arg = args;
-	if (pthread_create(tid,NULL,threadWrapper,a) != 0) {
-		free(a);
-		pthread_mutex_lock(&dc->threadCreationMutex);
-		dc->availableThreads++;//Se faz a resserva logo
-		pthread_mutex_unlock(&dc->threadCreationMutex);
-		return -2;
-	}
-	return 1;
-}
-void* waitingThread(void* arg) {
-	DataCenter *dc = arg;
-	while (1) { //Unicamente para quando o datacenter finalizar
-		//Dormir o thread
-		pthread_mutex_lock(&dc->lock);
-		while (dc->running_vms == 0 && !dc->shutting_down) pthread_cond_wait(&dc->cond, &dc->lock); //Unicamente vai ser acordado durante a criação de um processo de uma VM OU na finalização do thread principal
-
-		//Caso em que o thread principal anuncia o fim da execução
-		if (dc->running_vms == 0 && dc->shutting_down) {
-			pthread_mutex_unlock(&dc->lock);
-			return NULL;
-		}
-		pthread_mutex_unlock(&dc->lock);
-		//esta parte do cdigo apenas acontece se existe pelo menos 1 vm em execução pelo que ficamos em modo espera de esse processo
-		int status;
-		pid_t pid = wait(&status);
-		//Existe uma condição pela qual este wait pode parar sem nenhuma VM ter terminado o seu processo
-		//	Quando existe uma chamada a removeDir este wait poderia chegar a acordar no fim dessa chamada
-		//	De momento o unico problmea que isso pode causar é um falso sinal de erro na propia chamada de removeDir
-		if (pid < 0) {
-			struct timespec ts = { .tv_sec = 0, .tv_nsec = 1000000 }; // 1 ms
-			nanosleep(&ts, NULL);
-			continue;
-		}
-		//Temos de garantir que as reservações nao estão a mudar
-		pthread_mutex_lock(&dc->lock);
-		//Obter a vm e a reservação
-		Reservation* reservation;
-		VM* vm;
-		getDatacenterInfoFromPID(dc,pid,&reservation,&vm);
-		if (vm ==NULL || reservation == NULL) {
-			//Neste caso wait recebeu o fim de um processo que nao corresponde ao de nenhuma VM pelo que simplesmente volta-se ao inicio do while
-			pthread_mutex_unlock(&dc->lock);
-			continue;
-		}
-		if (WIFSIGNALED(status)) {
-			fprintf(stderr, "VM %s terminated by signal %d\n", vm->id, WTERMSIG(status));
-		} else if (WIFEXITED(status)) {
-#ifdef _DEBUG
-			fprintf(stderr, "VM %s exited with code %d\n", vm->id, WEXITSTATUS(status));
-#else
-			if (WEXITSTATUS(status) != 0)
-				fprintf(stderr, "VM %s exited with code %d\n", vm->id, WEXITSTATUS(status));
-#endif
-		}
-		vm->state = VM_STATE_TERMINATED;
-		vm_release(vm);
-		dc->running_vms--;
-		reservation->running_vms--;
-		if (reservation->running_vms <= 0) {
-			reservation->state = RES_STATE_FINISHED;
-			reservation_destroy(dc, reservation);   // invalida 'res'; não o uses depois
-		}
-		pthread_cond_broadcast(&dc->cond); //Notificar ao thread principal que um processo de uma VM terminou
-		pthread_mutex_unlock(&dc->lock);
-	}
-}
 void getDatacenterInfoFromPID(DataCenter *dc, pid_t pid,Reservation** reservation, VM** vm) {
 	*vm = NULL;
 	*reservation = NULL;
@@ -759,24 +644,3 @@ void getDatacenterInfoFromPID(DataCenter *dc, pid_t pid,Reservation** reservatio
 
 }
 
-void* configLoaderThread(void* args)
-{
-	ConfigLoaderArgs* configArgs = args;
-	//Criação do path completo
-	char configFilePath[PATH_MAX];
-	if (snprintf(configFilePath, sizeof(configFilePath), "%s/%s",configArgs->inputDir, configArgs->name) >= (int)sizeof(configFilePath)) {
-		fprintf(stderr, "Path too long in %s\n",    configArgs->inputDir);
-		return NULL;
-	}
-	//Verificar que é um ficheiro e nao um diretorio
-	if (!file_exists(configFilePath)) return NULL;
-	int configFD = open(configFilePath, O_RDONLY);
-	if (configFD < 0) {
-		fprintf(stderr, "Error opening file %s: %s\n", configFilePath, strerror(errno));
-		return NULL;
-	}
-	//Uma vez o file descriptor obtido agora é so usra as funções par ler comandos que ja existem
-	process_fd(configFD,configArgs->dc);
-	close(configFD);
-	return NULL;
-}

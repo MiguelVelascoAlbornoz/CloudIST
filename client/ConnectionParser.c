@@ -86,13 +86,15 @@ void decodeDefineRequest(const char buffer[DEFINE_REQUEST_SIZE - 1], char id[MAX
 }
 
 
-void encodeReserveRequestHeader(char buffer[RESERVE_REQUEST_HEADER_SIZE], const char reservation_id[MAX_STRING_SIZE], size_t items_count)
+void encodeReserveRequestHeader(char buffer[RESERVE_REQUEST_HEADER_SIZE], const char reservation_id[MAX_STRING_SIZE],unsigned int timeout, size_t items_count)
 {
     memset(buffer, 0, RESERVE_REQUEST_HEADER_SIZE);
     buffer[0] = RESERVE_OP_CODE;
     buffer += 1;
-    memccpy(buffer, reservation_id, 0, MAX_STRING_SIZE);
+    memccpy(buffer, reservation_id, 0, MAX_STRING_SIZE); //Mais otimo
     buffer += MAX_STRING_SIZE;
+    memcpy(buffer, &timeout, sizeof(unsigned int));
+    buffer += sizeof(unsigned int);
     memcpy(buffer, &items_count, sizeof(size_t));
 }
 
@@ -106,10 +108,12 @@ void encodeReserveItem(char buffer[RESERVE_ITEM_SIZE], const ReservationItem* it
     memcpy(buffer, &item->server_id, sizeof(size_t));
 }
 
-void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 1], char reservation_id[MAX_STRING_SIZE], size_t* items_count)
+void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 1], char reservation_id[MAX_STRING_SIZE],unsigned int* timeout, size_t* items_count)
 {
     memcpy(reservation_id, buffer, MAX_STRING_SIZE);
     buffer += MAX_STRING_SIZE;
+    memcpy(&timeout, buffer, sizeof(unsigned int));
+    buffer += sizeof(unsigned int);
     memcpy(items_count, buffer, sizeof(size_t));
 }
 

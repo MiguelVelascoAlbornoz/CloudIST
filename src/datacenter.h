@@ -23,6 +23,7 @@ typedef struct VM {
   pid_t pid;      // PID of executable file.
   VMState state;  // State of the VM.
 	char path[MAX_PATH_SIZE];
+	unsigned int creationTime;
 } VM;
 
 typedef struct Server {
@@ -93,12 +94,7 @@ void closeSession(DataCenter* dc, Client*client);
  */
 int waitForClientMessage(Client* client);
 
-/**
- * @brief
- * Este thread apenas termina apos o fecho do buffer dos clientes do datacenter
- * @param arg Deve ser o datacenter
- */
-void* clientWorker(void* arg);
+
 /**
  * @details
  * Esta função bloqueia a thread e apenas termina a chamada quando o cliente fica conectado com sucesso.

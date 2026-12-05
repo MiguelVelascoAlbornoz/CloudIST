@@ -23,6 +23,8 @@
  */
 VMType *VMType_exists(DataCenter *dc, const char* type_id);
 
+
+void vm_release(VM *vm);
 /**
  * Simulates the placement of every VM requested in the reservation using a
  * temporary copy of each server's available resources. The Data Center state
@@ -231,7 +233,6 @@ int initializeVmDirectories(VM* vmToInitialize, const char* reservationID);
  */
 void datacenterLoadConfigFiles(DataCenter* dc, Vector* configFiles, const char *inputDir);
 
-void* waitingThread(void* args);
 
 /**
  * @brief Esta chamada nao altera nenhuma variavel de DC.
@@ -242,11 +243,5 @@ void* waitingThread(void* args);
  */
 void getDatacenterInfoFromPID(DataCenter *dc, pid_t pid,Reservation** reservation, VM** vm);
 
-typedef struct ConfigLoaderArgs
-{
-    const char *inputDir;
-    DataCenter *dc;
-    const char* name;
-} ConfigLoaderArgs;
-void* configLoaderThread(void* args);
+
 #endif // DATACENTER_UTILS__H
