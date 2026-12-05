@@ -100,6 +100,11 @@ void closeClientPipes(Client *client)
 }
 
 int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char const* server_pipe_path,Client *client) {
+    if (client->connected)
+    {
+        fprintf(stderr, "Cliente ja conectado\n");
+        return 1;
+    }
     //Assume-se que o pipe para registar clientes do lado do servidor ja existe.
     //Tambem que o server tem algum open no registo á espera de alguem se conectar.
     if (!createClientFifos(req_pipe_path,resp_pipe_path)) return 1;
@@ -156,12 +161,14 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 }
 
 int cloudIst_disconnect(Client* client){
+    if (!client->connected) return 1;
     char request = DISCONNECT_OP_CODE;
     if (write_all(client->req_fd, &request, sizeof(request)) != 1) return 1;
     return 0;
 }
 
 int cloudIst_define(VMType vm_type,Client* client) {
+    if (!client->connected) return 1;
     //Server deve estar a espera em algum read
     char request[DEFINE_REQUEST_SIZE];
     encodeDefineRequest(request,vm_type.id,vm_type.input_folder,vm_type.exec_path,vm_type.required.ram,vm_type.required.disk,vm_type.required.cpu);
@@ -173,6 +180,7 @@ int cloudIst_define(VMType vm_type,Client* client) {
 }
 
 int cloudIst_reserve(Reservation reservation,Client* client) {
+    if (!client->connected) return 1;
     char request[RESERVE_REQUEST_SIZE(reservation.items_count)];
     encodeReserveRequestHeader(request, reservation.id, reservation.items_count);
     for (size_t i = 0; i < reservation.items_count; i++)
@@ -187,6 +195,7 @@ int cloudIst_reserve(Reservation reservation,Client* client) {
 }
 
 int cloudIst_run(char *reservation_id,Client* client) {
+    if (!client->connected) return 1;
     char request[RUN_REQUEST_SIZE];
     encodeRunRequest(request, reservation_id);
     if (write_all(client->req_fd,request, sizeof(request)) != 1) return 1;
@@ -197,6 +206,7 @@ int cloudIst_run(char *reservation_id,Client* client) {
 }
 
 int cloudIst_list_vms(Client* client) {
+    if (!client->connected) return 1;
     char request = LIST_OP_CODE;
     if (write_all(client->req_fd, &request, sizeof(request)) != 1) return 1;
 

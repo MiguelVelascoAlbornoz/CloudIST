@@ -45,10 +45,11 @@ int main(){
 #endif
     //stdin by default
     int input_fd = STDIN_FILENO;
-    unsigned int client_id = CLIENT_ID;
-    const char *req_pipe_path = REQ_PIPE_PATH;
-    const char *resp_pipe_path = RESP_PIPE_PATH;
-    const char *register_pipe_path = REGISTER_PIPE_PATH;
+    unsigned int client_id;
+     char *req_pipe_path ;
+        char *resp_pipe_path;
+     char *register_pipe_path ;
+
     #ifndef _DEBUG
     req_pipe_path = argv[2];
     resp_pipe_path = argv[3];
@@ -75,7 +76,13 @@ int main(){
         return 1;
     }
     client_id = (unsigned int) parsed_long;
+    #else
+         client_id = CLIENT_ID;
+         req_pipe_path = REQ_PIPE_PATH;
+         resp_pipe_path = RESP_PIPE_PATH;
+         register_pipe_path = REGISTER_PIPE_PATH;
     #endif
+
     Client client = {-1,-1,0,client_id};
 
 

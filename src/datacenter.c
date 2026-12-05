@@ -87,10 +87,7 @@ void processClientMessage(DataCenter* dc, Client* client, int opcode)
 void waitForConnection(DataCenter* dc,Resources* res,Client* client)
 {
 
-  int register_fd = open(dc->fifoPath, O_RDONLY);  // Bloquiar ate o primer cliente chegar
-  if (register_fd < 0) return; //Assume-se que nenhum open falha
-  int dummy_fd    = open(dc->fifoPath, O_WRONLY);  // Simplesmente abre para que o read nunca devolva eof se nao houver nenhum cliente na queue
-  if (dummy_fd < 0) { close(register_fd); return; }
+
   while (1)
   {
     //Ficar a espera de algum cliente escrever
@@ -98,7 +95,7 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
     int bytes;
     do
     {
-      bytes = read(register_fd,buffer, sizeof(buffer));
+      bytes = read(dc->registerFd,buffer, sizeof(buffer));
     } while (bytes < 0  && errno == EINTR);
     //Mensagem invalida, tenta outra vez
     //Nem vale a pena mandar alguma resposta
@@ -136,10 +133,8 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
     client->resp_fd = resp_fd;
     client->id = client_id;
     client->connected = 1;
-    break;
+    return;
   }
-  close(dummy_fd); //Por agora, em principio a thread anfitrã deve chamar esta função em bucle e é quem gere a abertura destes fd
-  close(register_fd);
 }
 
 int waitForClientMessage(Client* client){
@@ -156,6 +151,8 @@ int waitForClientMessage(Client* client){
 }
 
 void datacenter_destroy(DataCenter *dc) {
+  unlink(dc->fifoPath);
+  close(dc->registerFd);
   if (dc->clientsWorkers.data) {
     closeClientsBuffer(&dc->clientsBuffer);
     for (int i = 0; i < dc->numWorkers; i++)
@@ -188,12 +185,12 @@ void datacenter_destroy(DataCenter *dc) {
 
 int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resources){
 
-
-
   if(dc->configured){
     fprintf(stderr, "Data Center is already configured!\n");
     return 1;
   }
+
+
   //Remove tmp dirs if exist
   if (path_exists(CLOUDIST_ROOT))
   {
@@ -202,6 +199,26 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
       fprintf(stderr, "Error removing last execution temporary files.\n");
       return 1;
     }
+  }
+  //Make fifo
+  unlink(dc->fifoPath);
+  if (mkdir(CLOUDIST_ROOT, 0777) < 0 && errno != EEXIST) //Criação do path caso nao exista
+  {
+    printf("%d\n",errno);
+    fprintf(stderr,"Erro na criação do root path");
+    return 1;
+  }
+  if (mkfifo(dc->fifoPath, 0777)<0)
+  {
+    fprintf(stderr, "Erro na criação do fifo.\n");
+
+    return 1;
+  }
+  dc->registerFd = open(dc->fifoPath, O_RDWR); //Nao fica bloquiado
+  if (dc->registerFd < 0)
+  {
+    fprintf(stderr, "Erro na abertura do fifo.\n");
+    return 1;
   }
   if (num_servers == 0 || resources->ram == 0 || resources->disk == 0 || resources->cpu <= 0.0 ) {
     fprintf(stderr, "Invalid configuration values.\n");
@@ -277,6 +294,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
     datacenter_destroy(dc);
     return 1;
   }
+
 /*
   datacenterLoadConfigFiles(dc,&configFiles,resources->inputDir);
   destroyVector(&configFiles);*/
@@ -293,6 +311,9 @@ void* clientWorker(void* arg) {
       processClientMessage(dc, &c, op); //Quando o cliente fica desconectado simplesmente passa-se a esperar o proximo cliente
     }
   }
+#ifdef _DEBUG
+  printf("Cliente desconectado.\n");
+#endif
   return NULL;
 }
 int datacenter_define_VM(DataCenter *dc, VMType *type){

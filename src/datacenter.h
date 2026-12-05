@@ -70,6 +70,7 @@ typedef struct DataCenter {
 	int configured;		      // Wheter the datacenter is configured or not.
 	int maxClients;
 	int numWorkers;
+	int registerFd;
 } DataCenter;
 
 /**

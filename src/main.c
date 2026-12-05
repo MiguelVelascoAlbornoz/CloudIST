@@ -83,30 +83,16 @@ int main(int argc, char **argv){
 	dc.maxClients = maxClients;
 	if(datacenter_configure(&dc, servers, &resources) != 0){
 		fprintf(stderr, "Failed to configure Data Center.\n");
-		unlink(fifoPath);
 		return 1;
 	}
-	//Make fifo
-	unlink(fifoPath);
-	if (mkdir(CLOUDIST_ROOT, 0777) < 0 && errno != EEXIST) //Criação do path caso nao exista
-	{
-		printf("%d\n",errno);
-		fprintf(stderr,"Erro na criação do root path");
-		return 1;
-	}
-	if (mkfifo(fifoPath, 0777)<0)
-	{
-		fprintf(stderr, "Erro na criação do fifo.\n");
-		unlink(fifoPath);
-		return 1;
-	}
+
 
 
 	while (1)
 	{
-	Client client = {-1,-1,0,-1};
-	waitForConnection(&dc,&resources,&client); //Esperar ate obter algum cliente
-	putClient(&dc.clientsBuffer,&client); //Meter o cliente no buffer para ser depois atendido por um thread qualquer
+		Client client = {-1,-1,0,-1};
+		waitForConnection(&dc,&resources,&client); //Esperar ate obter algum cliente
+		if (client.connected )putClient(&dc.clientsBuffer,&client); //Meter o cliente no buffer para ser depois atendido por um thread qualquer
 	}
 	//process_fd(STDIN_FILENO, &dc);
 

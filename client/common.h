@@ -65,6 +65,7 @@ typedef struct Reservation {
     size_t num_vms;
     unsigned int clientID;
     ReservationState state;
+    unsigned int maxTime;
 } Reservation;
 
 
