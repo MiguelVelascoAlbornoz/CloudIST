@@ -1,5 +1,6 @@
 #include "vector.h"
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -22,7 +23,40 @@ void destroyVector(Vector* vector) {
     vector->size = 0;
     vector->capacity = 0;
 }
+int reserveVector(Vector* vector, size_t dataSize, size_t n)
+{
+    if (vector == NULL)
+        return 0;
 
+    /* Estado seguro em caso de falha */
+    vector->data = NULL;
+    vector->size = 0;
+    vector->capacity = 0;
+    vector->dataSize = 0;
+    vector->reservationMultiplier = INITIAL_RESERVATION_MULTIPLIER;
+
+    if (dataSize == 0)
+        return 0;
+
+    /* Capacidade = max(n, INITIAL_RESERVED_MEMORY) */
+    size_t capacity = (n > INITIAL_RESERVED_MEMORY) ? n : INITIAL_RESERVED_MEMORY;
+
+    /* Deteta overflow de capacity * dataSize (como capacity >= n,
+       isto cobre também n * dataSize) */
+    if (capacity > SIZE_MAX / dataSize)
+        return 0;
+
+    /* calloc: memória zerada */
+    void* data = calloc(capacity, dataSize);
+    if (data == NULL)
+        return 0;
+
+    vector->data = data;
+    vector->size = n;
+    vector->capacity = capacity;
+    vector->dataSize = dataSize;
+    return 1;
+}
 int reallocVector(Vector* v, size_t newCapacity) {
     if (v->reservationMultiplier >2) return 0;
     if (newCapacity < INITIAL_RESERVED_MEMORY) newCapacity = INITIAL_RESERVED_MEMORY;

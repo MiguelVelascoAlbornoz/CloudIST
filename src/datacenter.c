@@ -158,7 +158,7 @@ int waitForClientMessage(Client* client){
 void datacenter_destroy(DataCenter *dc) {
   if (dc->clientsWorkers.data) {
     closeClientsBuffer(&dc->clientsBuffer);
-    for (size_t i = 0; i < dc->numWorkers; i++)
+    for (int i = 0; i < dc->numWorkers; i++)
       pthread_join(*(pthread_t*)getAtVector(&dc->clientsWorkers, i), NULL);
     destroyVector(&dc->clientsWorkers);   // pone data = NULL
   }
@@ -262,10 +262,10 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
   }
   //Criação dos threads workers
   size_t created = 0;
-  for (size_t i = 0; i < dc->maxClients; i++) {
+  for (int i = 0; i < dc->maxClients; i++) {
     pthread_t* tid = getAtVector(&dc->clientsWorkers, i);
     if (pthread_create(tid, NULL, clientWorker, dc) != 0) {
-      fprintf(stderr, "Erro na criação do worker %zu\n", i);
+      fprintf(stderr, "Erro na criação do worker %d\n", i);
       break;
     }
     created++;

@@ -102,16 +102,12 @@ int main(int argc, char **argv){
 	}
 
 
-while (1)
-{
-	Client client = {-1,-1,0,-1};
-	waitForConnection(&dc,&resources,&client);
-	while(client.connected)
+	while (1)
 	{
-		int opcode = waitForClientMessage(&client);
-		processClientMessage(&dc,&client,opcode);
+	Client client = {-1,-1,0,-1};
+	waitForConnection(&dc,&resources,&client); //Esperar ate obter algum cliente
+	putClient(&dc.clientsBuffer,&client); //Meter o cliente no buffer para ser depois atendido por um thread qualquer
 	}
-}
 	//process_fd(STDIN_FILENO, &dc);
 
 	//Sistema para mostrar que o thread nao esta "morto"

@@ -20,6 +20,14 @@
 
 #define INITIAL_RESERVATION_MULTIPLIER 2
 
+
+typedef struct {
+ void*  data;                  /**< Bloco de memória com os elementos (NULL se destruído). */
+ size_t size;                  /**< Número de elementos atualmente armazenados. */
+ size_t capacity;              /**< Número de elementos que cabem no bloco atual. */
+ size_t dataSize;              /**< Tamanho, em bytes, de cada elemento. */
+ size_t reservationMultiplier; /**< Fator de crescimento/redução da capacidade (>= 2). */
+} Vector;
 /**
  * @brief Inicializa um vetor já com n elementos válidos.
  *
@@ -48,13 +56,7 @@ int reserveVector(Vector* vector, size_t dataSize, size_t n);
  * @brief Estrutura do vetor dinâmico.
  * Não é bom mudar nenhuma das variaveis deste struct que não seja reservationMultiplier
  */
-typedef struct {
-    void*  data;                  /**< Bloco de memória com os elementos (NULL se destruído). */
-    size_t size;                  /**< Número de elementos atualmente armazenados. */
-    size_t capacity;              /**< Número de elementos que cabem no bloco atual. */
-    size_t dataSize;              /**< Tamanho, em bytes, de cada elemento. */
-    size_t reservationMultiplier; /**< Fator de crescimento/redução da capacidade (>= 2). */
-} Vector;
+
 
 /**
  * Reserva INITIAL_RESERVED_MEMORY elementos e define o fator de crescimento
