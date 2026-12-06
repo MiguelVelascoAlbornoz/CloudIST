@@ -134,6 +134,7 @@ int main(int argc, char **argv){
 	pthread_cond_broadcast(&dc.cond);
 
 	pthread_mutex_unlock(&dc.lock);
+	pthread_join(dc.alarmThread, NULL);
 	pthread_join(dc.waitThread, NULL);
 
 	datacenter_destroy(&dc);

@@ -235,7 +235,11 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
   pthread_mutex_init(&dc->lock,NULL);
   pthread_cond_init(&dc->cond,NULL);
   pthread_cond_init(&dc->alarmCond,NULL);
+  pthread_condattr_t attr;
+  pthread_condattr_init(&attr);
+  pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
   pthread_mutex_init(&dc->alarmLock,NULL);
+  pthread_condattr_destroy(&attr);
   /*Vector configFiles;//Deve conter os nomes dos ficheiros .config no diretorio especificado ordenados em ordem alfabetica
   if (!list_config_files(resources->inputDir,&configFiles))
   {
@@ -271,7 +275,12 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
     //destroyVector(&configFiles);
     return 1;
   }
-  if (askDataCenterThread(dc,&dc->alarmThread,alarmThread,dc) <= 0) {}
+  if (askDataCenterThread(dc,&dc->alarmThread,alarmThread,dc) <= 0)
+  {
+    fprintf(stderr, "Falhou a criação de um thread necessario para dar os timeouts\n");
+    datacenter_destroy(dc);
+    return 1;
+  }
   dc->clientsBuffer.shouldClose =0;
   initLinkedList(&dc->clientsBuffer.clientsQueue,sizeof(Client));
   if (!reserveVector(&dc->clientsWorkers,sizeof(pthread_t),dc->maxClients))

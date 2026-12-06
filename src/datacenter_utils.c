@@ -321,7 +321,7 @@ size_t spawn_all_vms(Reservation *res,double localCoresCount, size_t numServers,
 	size_t n = res->num_vms;
 	memcpy(vms, res->vms, n * sizeof(VM *));
 
-	res->state = RES_STATE_RUNNING;
+
 	res->running_vms++;          //Garantimos que a resserva nao pode ser destruida
 
 	pthread_mutex_unlock(&dc->lock); //Se faz a copia recursiva sem lock
@@ -402,7 +402,7 @@ size_t spawn_all_vms(Reservation *res,double localCoresCount, size_t numServers,
 	res->runTime = 	ts.tv_sec;
 	res->killPhase = KILL_PHASE_NONE;
 	res->running_vms--;
-
+	res->state = RES_STATE_RUNNING;
 	pthread_cond_signal(&dc->alarmCond);
 
 	return count;
