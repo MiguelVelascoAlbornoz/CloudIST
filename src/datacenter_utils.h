@@ -22,8 +22,12 @@
  * @return NULL if VMType does not exist.
  */
 VMType *VMType_exists(DataCenter *dc, const char* type_id);
-
-
+/**
+ * @brief
+ * Avança a reservação na sua destruição.
+ * Acrescenta 2 segs ao tempo de timeout da reservação.
+ */
+void sendSignalToReservation(Reservation *res);
 void vm_release(VM *vm);
 /**
  * Simulates the placement of every VM requested in the reservation using a

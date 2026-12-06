@@ -16,7 +16,7 @@
 #define OPERATIONS_COUNT 6
 
 //Tamanho dos resquest e das respostas
-#define CONNECT_REQUEST_SIZE (sizeof(char) + MAX_PIPE_PATH_LENGTH * 2 + sizeof(unsigned int))
+#define CONNECT_REQUEST_SIZE (sizeof(char) + MAX_PIPE_PATH_LENGTH * 2 + sizeof(unsigned int)) + sizeof(pid_t)
 #define CONNECT_RESPONSE_SIZE (sizeof(char) + sizeof(size_t) * 3 + sizeof(double))
 //(char) OP_CODE=3 | (char*) id | (char*) input_folder | (char*) exec_path | (size_t) ram | (size_t) disk | (double) cp
 #define DEFINE_REQUEST_SIZE (sizeof(char) + MAX_STRING_SIZE + MAX_PATH_SIZE * 2 + sizeof(size_t) * 2 + sizeof(double))
@@ -33,39 +33,20 @@
 #define RESULT_RESPONSE_SIZE (sizeof(char))
 #define OPCODE_REQUEST_SIZE (sizeof(char))
 
-/** connected = 1 if connected to server, 0 otherwise */
-typedef struct Client
-{
- int req_fd;
- int resp_fd;
- int connected;
- unsigned int id;
-} Client;
 
-
-/** Uma VM na resposta do list */
-typedef struct VMInfo
-{
- char vm_id[MAX_VM_ID_STRING];
- char vm_type_id[MAX_STRING_SIZE];
- int client_id;
- size_t server_id;
- char vm_state;
-} VMInfo;
 
 /**
  * @brief
  * Mandar do cliente ao server
  */
-void encodeConnectionRequest(char buffer[CONNECT_REQUEST_SIZE], const char req_pipe_path[MAX_PIPE_PATH_LENGTH], const char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int client_id);
+void encodeConnectionRequest(char buffer[CONNECT_REQUEST_SIZE], const char req_pipe_path[MAX_PIPE_PATH_LENGTH], const char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int client_id, pid_t client_pid);
 /**
  * @brief
  * Receber no server
  * O opcode nao deve estar no buffer
  */
-void decodeConnectionRequest(const char buffer[CONNECT_REQUEST_SIZE - 1], char req_pipe_path[MAX_PIPE_PATH_LENGTH], char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int* client_id);
-/**
- * @brief
+void decodeConnectionRequest(const char buffer[CONNECT_REQUEST_SIZE - 1], char req_pipe_path[MAX_PIPE_PATH_LENGTH], char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int* client_id, pid_t* client_pid);
+ /** @brief
  * Mandar do server ao cliente
  */
 void encodeConnectionResponse(char buffer[CONNECT_RESPONSE_SIZE], char result, size_t num_servers, size_t ram, size_t disk, double cpus);

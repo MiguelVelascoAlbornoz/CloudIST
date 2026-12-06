@@ -16,6 +16,7 @@
 #include <unistd.h>
 #include <sys/stat.h>
 
+#include "Threads.h"
 
 
 void datacenter_init(DataCenter *dc) {
@@ -27,12 +28,9 @@ void datacenter_init(DataCenter *dc) {
   dc->shutting_down = 0;
   dc->maxThreads = 0;
   dc->num_reservations = 0;
-
   dc->configured = 0;
 
-
 }
-
 
 void closeSession(DataCenter* dc, Client*client)
 {
@@ -44,7 +42,7 @@ void closeSession(DataCenter* dc, Client*client)
   pthread_mutex_lock(&dc->lock);
   for (size_t i = 0; i < dc->num_reservations; i++) {
     Reservation *res = dc->reservations[i];
-    if (res->clientID == client->id && res->state == RES_STATE_PENDING) {
+    if (res->client.id == client->id && res->state == RES_STATE_PENDING) {
       reservation_destroy(dc, res);
       break;
     }
@@ -83,11 +81,8 @@ void processClientMessage(DataCenter* dc, Client* client, int opcode)
   }
 }
 
-
 void waitForConnection(DataCenter* dc,Resources* res,Client* client)
 {
-
-
   while (1)
   {
     //Ficar a espera de algum cliente escrever
@@ -104,7 +99,8 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
     char req_pipe_path[MAX_PIPE_PATH_LENGTH];
     char resp_pipe_path[MAX_PIPE_PATH_LENGTH];
     unsigned int client_id;
-    decodeConnectionRequest(buffer+1 /*Tirar o opcode*/,req_pipe_path,resp_pipe_path,&client_id);
+    pid_t pid;
+    decodeConnectionRequest(buffer+1 /*Tirar o opcode*/,req_pipe_path,resp_pipe_path,&client_id,&pid);
     //Uma vez a mensagem foi interpretada obtemos os files descriptors do cliente
     //Entanto isto, o cliente fica a espera do server fazer open a ambos fd
     int req_fd = open(req_pipe_path, O_RDONLY);
@@ -133,6 +129,8 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
     client->resp_fd = resp_fd;
     client->id = client_id;
     client->connected = 1;
+    client->pid = pid;
+
     return;
   }
 }
@@ -165,6 +163,8 @@ void datacenter_destroy(DataCenter *dc) {
   pthread_mutex_destroy(&dc->clientsBuffer.lock);
   pthread_cond_destroy(&dc->clientsBuffer.canGetItem);
   pthread_cond_destroy(&dc->cond);
+  pthread_cond_destroy(&dc->alarmCond);
+  pthread_mutex_destroy(&dc->alarmLock);
   if (path_exists(CLOUDIST_ROOT))
   {
     if (!removeDir(CLOUDIST_ROOT))
@@ -234,6 +234,8 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
   pthread_mutex_init(&dc->threadCreationMutex, NULL);
   pthread_mutex_init(&dc->lock,NULL);
   pthread_cond_init(&dc->cond,NULL);
+  pthread_cond_init(&dc->alarmCond,NULL);
+  pthread_mutex_init(&dc->alarmLock,NULL);
   /*Vector configFiles;//Deve conter os nomes dos ficheiros .config no diretorio especificado ordenados em ordem alfabetica
   if (!list_config_files(resources->inputDir,&configFiles))
   {
@@ -269,6 +271,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
     //destroyVector(&configFiles);
     return 1;
   }
+  if (askDataCenterThread(dc,&dc->alarmThread,alarmThread,dc) <= 0) {}
   dc->clientsBuffer.shouldClose =0;
   initLinkedList(&dc->clientsBuffer.clientsQueue,sizeof(Client));
   if (!reserveVector(&dc->clientsWorkers,sizeof(pthread_t),dc->maxClients))

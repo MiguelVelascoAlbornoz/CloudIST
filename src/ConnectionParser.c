@@ -4,7 +4,7 @@
 
 
 
-void encodeConnectionRequest(char buffer[CONNECT_REQUEST_SIZE], const char req_pipe_path[MAX_PIPE_PATH_LENGTH], const char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int client_id)
+void encodeConnectionRequest(char buffer[CONNECT_REQUEST_SIZE], const char req_pipe_path[MAX_PIPE_PATH_LENGTH], const char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int client_id, pid_t client_pid)
 {
     memset(buffer, 0, CONNECT_REQUEST_SIZE);
     buffer[0] = CONNECT_OP_CODE;
@@ -14,17 +14,20 @@ void encodeConnectionRequest(char buffer[CONNECT_REQUEST_SIZE], const char req_p
     memccpy(buffer, resp_pipe_path, 0, MAX_PIPE_PATH_LENGTH);
     buffer += MAX_PIPE_PATH_LENGTH;
     memcpy(buffer, &client_id, sizeof(unsigned int));
+    buffer += sizeof(unsigned int);
+    memcpy(buffer, &client_pid, sizeof(pid_t));
 }
 
-void decodeConnectionRequest(const char buffer[CONNECT_REQUEST_SIZE - 1], char req_pipe_path[MAX_PIPE_PATH_LENGTH], char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int* client_id)
+void decodeConnectionRequest(const char buffer[CONNECT_REQUEST_SIZE - 1], char req_pipe_path[MAX_PIPE_PATH_LENGTH], char resp_pipe_path[MAX_PIPE_PATH_LENGTH], unsigned int* client_id, pid_t* client_pid)
 {
     memcpy(req_pipe_path, buffer, MAX_PIPE_PATH_LENGTH);
     buffer += MAX_PIPE_PATH_LENGTH;
     memcpy(resp_pipe_path, buffer, MAX_PIPE_PATH_LENGTH);
     buffer += MAX_PIPE_PATH_LENGTH;
     memcpy(client_id, buffer, sizeof(unsigned int));
+    buffer += sizeof(unsigned int);
+    memcpy(client_pid, buffer, sizeof(pid_t));
 }
-
 void encodeConnectionResponse(char buffer[CONNECT_RESPONSE_SIZE], char result, size_t num_servers, size_t ram, size_t disk, double cpus)
 {
     memset(buffer, 0, CONNECT_RESPONSE_SIZE);
@@ -112,7 +115,7 @@ void decodeReserveRequestHeader(const char buffer[RESERVE_REQUEST_HEADER_SIZE - 
 {
     memcpy(reservation_id, buffer, MAX_STRING_SIZE);
     buffer += MAX_STRING_SIZE;
-    memcpy(&timeout, buffer, sizeof(unsigned int));
+    memcpy(timeout, buffer, sizeof(unsigned int));
     buffer += sizeof(unsigned int);
     memcpy(items_count, buffer, sizeof(size_t));
 }

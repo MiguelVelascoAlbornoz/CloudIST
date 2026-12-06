@@ -124,12 +124,13 @@ void* waitingThread(void* arg) {
 			pthread_mutex_unlock(&dc->lock);
 			continue;
 		}
+		pthread_cond_signal(&dc->alarmCond);
 		if (WIFSIGNALED(status)) {
 			fprintf(stderr, "VM %s terminated by signal %d\n", vm->id, WTERMSIG(status));
 		} else if (WIFEXITED(status)) {
-#ifdef _DEBUG
+		#ifdef _DEBUG
 			fprintf(stderr, "VM %s exited with code %d\n", vm->id, WEXITSTATUS(status));
-#else
+			#else
 			if (WEXITSTATUS(status) != 0)
 				fprintf(stderr, "VM %s exited with code %d\n", vm->id, WEXITSTATUS(status));
 #endif
@@ -147,6 +148,45 @@ void* waitingThread(void* arg) {
 	}
 }
 
+void* alarmThread(void* arg)
+{
+	DataCenter* dc = arg;
+	//O thread vai esperar o tempo minimo em que é precisso chamar algum signal ou ate haver alguma mudança na lista de reservas (alguma reserva foi destruida ou executada)
+	//quando o thread acorda procura se existe alguma reserva que deva chamar o signal
+
+	pthread_mutex_lock(&dc->lock);
+	while (!dc->shutting_down) {
+		struct timespec now, nextToDie;
+		clock_gettime(CLOCK_MONOTONIC, &now);
+		int found = 0;
+
+		//Procurar quais reservations deviam morrer e qual deve ser a proxima em morrer
+		for (size_t i = 0; i < dc->num_reservations; i++) {
+			Reservation* res = dc->reservations[i];
+			if (res->state != RES_STATE_RUNNING || res->killPhase == KILL_SENT) continue;
+			if (res->maxTime+res->runTime <= now.tv_sec) //Se o tempo de criação + o tempo maximo que pode viver for menor ao tempo real
+			{
+				sendSignalToReservation(res);
+			}
+			if (!found || res->maxTime+res->runTime < nextToDie.tv_sec) //Se o tempo em que a reserve deve morrer for menor ao da mais proxima a morrer encontrada
+			{
+				nextToDie.tv_sec = res->maxTime+res->runTime;
+				nextToDie.tv_nsec = 0;
+				found = 1;
+			}
+		}
+		if (found)
+		{
+			pthread_cond_timedwait(&dc->alarmCond, &dc->lock, &nextToDie); //Esperar ate alguma outra morrer ou ser destruida ou ate o tempo necessario passar
+		} else
+		{
+			pthread_cond_wait(&dc->alarmCond, &dc->lock); //Não ha nenhuma reserva em modo running, então esperar ate aparecer alguma
+		}
+	}
+	pthread_mutex_unlock(&dc->lock);
+	return NULL;
+}
+
 void* clientWorker(void* arg) {
 	DataCenter* dc = arg;
 	Client c;
@@ -156,8 +196,8 @@ void* clientWorker(void* arg) {
 			processClientMessage(dc, &c, op); //Quando o cliente fica desconectado simplesmente passa-se a esperar o proximo cliente
 		}
 	}
-#ifdef _DEBUG
+	#ifdef _DEBUG
 	printf("Cliente desconectado.\n");
-#endif
+	#endif
 	return NULL;
 }

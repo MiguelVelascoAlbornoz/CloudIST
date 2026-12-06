@@ -117,7 +117,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
     }
     //Apos isto o server acorda e fica bloqueado num read.
     char request[CONNECT_REQUEST_SIZE];
-    encodeConnectionRequest(request,req_pipe_path,resp_pipe_path,client->id);
+    encodeConnectionRequest(request,req_pipe_path,resp_pipe_path,client->id,client->pid);
 
     if (write_all(server_fd, request, sizeof(request)) != 1) {
         close(server_fd);
@@ -182,7 +182,7 @@ int cloudIst_define(VMType vm_type,Client* client) {
 int cloudIst_reserve(Reservation reservation,Client* client) {
     if (!client->connected) return 1;
     char request[RESERVE_REQUEST_SIZE(reservation.items_count)];
-    encodeReserveRequestHeader(request, reservation.id, reservation.items_count);
+    encodeReserveRequestHeader(request, reservation.id, reservation.maxTime,reservation.items_count);
     for (size_t i = 0; i < reservation.items_count; i++)
     {
         encodeReserveItem(request +RESERVE_REQUEST_HEADER_SIZE+ RESERVE_ITEM_SIZE * i, &reservation.items[i]);

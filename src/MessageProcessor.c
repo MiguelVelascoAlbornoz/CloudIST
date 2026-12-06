@@ -64,7 +64,7 @@ void ressolveReserve(DataCenter *dc, Client *client)
         closeSession(dc,client);
         return;
     }
-    reservation.clientID = client->id;
+    reservation.client = *client;
     pthread_mutex_lock(&dc->lock);
     int reserveResult = datacenter_reserve(dc, &reservation);
     pthread_mutex_unlock(&dc->lock);
@@ -99,7 +99,7 @@ void resolveRun(DataCenter *dc, Client *client)
     pthread_mutex_lock(&dc->lock);
     Reservation *res = find_pending_reservation(dc, reservationID);
     // Só o cliente dono da reserva a pode arrancar
-    if (res && res->clientID == client->id)
+    if (res && res->client.id == client->id)
         runResult = datacenter_execute(dc, reservationID);
     pthread_mutex_unlock(&dc->lock);
 
@@ -147,7 +147,7 @@ void resolveList(DataCenter* dc, Client* client)
         for (size_t j = 0; j < res->num_vms; j++)
         {
             VM *vm = res->vms[j];
-            encodeListItem(response + pos, vm->id, vm->type->id,res->clientID,vm->server->id, vm->state);
+            encodeListItem(response + pos, vm->id, vm->type->id,res->client.id,vm->server->id, vm->state);
             pos += LIST_ITEM_SIZE;
         }
     }

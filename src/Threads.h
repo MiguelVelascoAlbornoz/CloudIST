@@ -25,4 +25,10 @@ void* configLoaderThread(void* args);
  * @param arg Deve ser o datacenter
  */
 void* clientWorker(void* arg);
+/**
+ *@brief
+ * Este thread é encarregado de esperar e calcular a quais reservas deve obrigar suas vms morrer.
+ * @param args um pointer a um DataCenter
+ */
+void* alarmThread(void* arg);
 #endif

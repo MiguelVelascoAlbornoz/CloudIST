@@ -48,7 +48,6 @@ typedef struct
 
 
 
-
 typedef struct DataCenter {
 	Vector clientsWorkers;
 	ClientsBuffer clientsBuffer;
@@ -56,7 +55,10 @@ typedef struct DataCenter {
 	size_t num_servers;              // Number of Servers.
 	pthread_mutex_t lock;//Mutex do cond
 	pthread_cond_t  cond;      // sinaliza: há VMs a correr / uma VM terminou
+	pthread_mutex_t alarmLock;
+	pthread_cond_t  alarmCond;
 	pthread_t       waitThread;
+	pthread_t       alarmThread;
 	size_t          running_vms;
 	int             shutting_down;
 	VMType vm_types[MAX_VM_TYPES];

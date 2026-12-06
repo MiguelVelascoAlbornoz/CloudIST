@@ -14,6 +14,7 @@
 #include <sys/resource.h>
 
 #include "parser.h"
+#include "Threads.h"
 #include "utils/vector.h"
 
 VMType *VMType_exists(DataCenter *dc, const char* type_id){
@@ -365,24 +366,22 @@ size_t spawn_all_vms(Reservation *res,double localCoresCount, size_t numServers,
 			CPULIMIT = 1200;
 		}
 		snprintf(limit, sizeof(limit), "%d", (int)(CPULIMIT));
-		struct timespec ts;
-		clock_gettime(CLOCK_MONOTONIC, &ts);
-		vm->creationTime = ts.tv_sec;
+
+
 		pid_t pid = fork();
 
 		if (pid < 0)
 		{
-#ifdef _DEBUG
+			#ifdef _DEBUG
 			fprintf(stderr,"FORK FALHOU");
-#endif
+			#endif
 		} else if (pid == 0)
 		{
 
 			spawn_vm_child(vm,execAbs,execDir,limit);
-#ifdef _DEBUG
+			#ifdef _DEBUG
 			dprintf(STDERR_FILENO, "[child %s] exec %s limit=%s\n", vm->id, execDir, limit);
-#endif
-
+			#endif
 			_exit(127);
 		} else
 		{
@@ -398,12 +397,40 @@ size_t spawn_all_vms(Reservation *res,double localCoresCount, size_t numServers,
 		}
 
 	}
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	res->runTime = 	ts.tv_sec;
+	res->killPhase = KILL_PHASE_NONE;
 	res->running_vms--;
+
+	pthread_cond_signal(&dc->alarmCond);
 
 	return count;
 }
 
+void sendSignalToReservation(Reservation *res)
+{
+	if (res->running_vms ==  0 || res->killPhase == KILL_SENT) return;
+	int sig;
+	if (res->killPhase == KILL_PHASE_NONE)
+	{
+		res->killPhase = TERM_SENT;
+		sig = SIGTERM;
+		res->maxTime += 2;
+		kill(res->client.pid, SIGUSR1);
+	} else
+	{
+		sig = SIGKILL;
+		res->killPhase = KILL_SENT;
+	}
 
+	for (size_t i = 0; i < res->num_vms; i++)
+	{
+		VM* vm = res->vms[i];
+		if (VM_STATE_RUNNING == vm->state) kill(vm->pid, sig) ;
+	}
+
+}
 const char *vm_state_to_string(VMState state) {
     switch (state) {
         case VM_STATE_RESERVED:   return "RESERVED";

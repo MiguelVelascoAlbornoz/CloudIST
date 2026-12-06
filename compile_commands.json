@@ -201,6 +201,32 @@
       "-Wno-unused-result",
       "-Iexternal/includes",
       "-c",
+      "src/Threads.c",
+      "-o",
+      "build/compilationFiles/debug/Threads.o"
+    ],
+    "file": "src/Threads.c"
+  },
+  {
+    "directory": "/home/migue/SO/CloudIST",
+    "arguments": [
+      "gcc",
+      "-g",
+      "-O0",
+      "-D_DEBUG",
+      "-DCLOUDIST_SERVER",
+      "-DPROJECT_NAME=\"CloudIST\"",
+      "-MMD",
+      "-MP",
+      "-DPROJECT_VERSION=\"1.0.0\"",
+      "-DENGINE_VERSION=\"0.0.0\"",
+      "-fdiagnostics-color=never",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-Wno-unused-result",
+      "-Iexternal/includes",
+      "-c",
       "src/filesystem.c",
       "-o",
       "build/compilationFiles/debug/filesystem.o"

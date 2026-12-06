@@ -55,6 +55,22 @@ typedef enum {
     RES_STATE_RUNNING,
     RES_STATE_FINISHED
   } ReservationState;
+typedef enum KillPhase
+{
+    KILL_PHASE_NONE,
+   TERM_SENT,
+    KILL_SENT
+} KillPhase;
+
+/** connected = 1 if connected to server, 0 otherwise */
+typedef struct Client
+{
+    int req_fd;
+    int resp_fd;
+    int connected;
+    unsigned int id;
+    pid_t pid;
+} Client;
 
 typedef struct Reservation {
     char id[MAX_STRING_SIZE];
@@ -63,9 +79,11 @@ typedef struct Reservation {
     size_t running_vms;
     VM *vms[MAX_RESERVATION_VMS];   // puntero a tipo incompleto: válido en C
     size_t num_vms;
-    unsigned int clientID;
+    Client client;
     ReservationState state;
     unsigned int maxTime;
+    unsigned int runTime;
+    KillPhase killPhase;
 } Reservation;
 
 

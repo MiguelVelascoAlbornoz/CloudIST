@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <errno.h>
+#include <signal.h>
 #include <linux/limits.h>
 #include <sys/stat.h>
 
@@ -27,6 +28,11 @@
 
 int main(int argc, char **argv){
 
+	//Ignorar sigpipe
+	struct sigaction sa = {0};
+	sa.sa_handler = SIG_IGN;
+	sigemptyset(&sa.sa_mask);
+	sigaction(SIGPIPE, &sa, NULL);
 
 	DataCenter dc;
 	datacenter_init(&dc);
@@ -90,7 +96,7 @@ int main(int argc, char **argv){
 
 	while (1)
 	{
-		Client client = {-1,-1,0,-1};
+		Client client = {-1,-1,0,-1,-1};
 		waitForConnection(&dc,&resources,&client); //Esperar ate obter algum cliente
 		if (client.connected )putClient(&dc.clientsBuffer,&client); //Meter o cliente no buffer para ser depois atendido por um thread qualquer
 	}
