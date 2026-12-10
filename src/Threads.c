@@ -202,6 +202,7 @@ void* clientWorker(void* arg) {
 			//Se o write falhar o read do cliente devolve 0
 			continue;
 		}
+		printf("Cliente %d conectado.\n", c.id);
 		c.connected = 1;
 		while (c.connected) { //Ciclo de esperar a mensagem e processar ate o cliente solicitar o fecho
 			int op = waitForClientMessage(&c);

@@ -10,6 +10,8 @@
 
 #include "api.h"
 
+#include <errno.h>
+
 #include "filesystem.h"
 #include "parser.h"
 
@@ -54,11 +56,13 @@ int createClientFifos(const char* req_pipe_path,const char* resp_pipe_path)
 
     if (mkfifo(req_pipe_path, 0777) <0) //0777 -> leitura, escrita e execução
     {
+        fprintf(stderr,"Erro na criação do req_pipe_path.\nErrno: %d\n",errno);
         return 0;
     }
 
     if (mkfifo(resp_pipe_path, 0777) < 0)
     {
+        fprintf(stderr,"Erro na criação do resp_pipe_path.\nErrno: %d\n",errno);
         unlink(req_pipe_path);
         return 0;
     }
@@ -113,6 +117,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
 
     if (server_fd<0) {
         unlinkClientFifos(req_pipe_path,resp_pipe_path);
+        fprintf(stderr,"Erro na abertura do server_pipe_path.\nErrno: %d\n",errno);
         return 1;
     }
     //Apos isto o server acorda e fica bloqueado num read.
@@ -122,6 +127,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
     if (write_all(server_fd, request, sizeof(request)) != 1) {
         close(server_fd);
         unlinkClientFifos(req_pipe_path, resp_pipe_path);
+        fprintf(stderr,"Erro na escrita do request.\nErrno: %d\n",errno);
         return 1;
     }
 
@@ -130,6 +136,7 @@ int cloudIst_connect(char const* req_pipe_path, char const* resp_pipe_path, char
     //Esperamos que tanto o cliente como o server realizem o open
     if (!openClientPipes(req_pipe_path,resp_pipe_path,client)) //Praticamente assume-se que nao falha nem do lado do server nem do  cliente
     {
+        fprintf(stderr,"Erro na abertura dos pipes.\nErrno: %d\n",errno);
         unlinkClientFifos(req_pipe_path,resp_pipe_path);
         return 1;
     }

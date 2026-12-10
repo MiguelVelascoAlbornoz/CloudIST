@@ -40,14 +40,16 @@ void closeSession(DataCenter* dc, Client*client)
   client->resp_fd = -1;
   client->connected = 0;
   pthread_mutex_lock(&dc->lock);
-  for (size_t i = 0; i < dc->num_reservations; i++) {
+  for (size_t i = 0; i < dc->num_reservations; ) {
     Reservation *res = dc->reservations[i];
-    if (res->client.id == client->id) {
-      if (  res->state == RES_STATE_PENDING) reservation_destroy(dc, res);
-      res->client.connected = 0;
-      res->client.req_fd = -1;
-      res->client.resp_fd = -1; //Assim a reserva sabe que o cliente morreu e nao envia o signal
+    if (res->client.id != client->id) { i++; continue; }
+    if (res->state == RES_STATE_PENDING && res->running_vms == 0) {
+      reservation_destroy(dc, res);   // no incrementar i
+      continue;
     }
+    res->client.connected = 0;
+    res->client.req_fd = res->client.resp_fd = -1;
+    i++;
   }
   pthread_mutex_unlock(&dc->lock);
   printf("Cliente %d desconectado.\n",client->id);
@@ -83,7 +85,7 @@ void processClientMessage(DataCenter* dc, Client* client, int opcode)
   }
 }
 
-void waitForConnection(DataCenter* dc,Resources* res,Client* client)
+void waitForConnection(DataCenter* dc,Client* client)
 {
   while (1)
   {
@@ -207,6 +209,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 
     return 1;
   }
+  printf("regitser pipe aberto.\n");
   dc->registerFd = open(dc->fifoPath, O_RDWR | O_CLOEXEC); //Nao fica bloquiado
   if (dc->registerFd < 0)
   {
@@ -227,10 +230,11 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
   pthread_mutex_init(&dc->threadCreationMutex, NULL);
   pthread_mutex_init(&dc->lock,NULL);
   pthread_cond_init(&dc->cond,NULL);
-  pthread_cond_init(&dc->alarmCond,NULL);
+
   pthread_condattr_t attr;
   pthread_condattr_init(&attr);
   pthread_condattr_setclock(&attr, CLOCK_MONOTONIC);
+  pthread_cond_init(&dc->alarmCond,&attr);
   pthread_mutex_init(&dc->alarmLock,NULL);
   pthread_condattr_destroy(&attr);
   /*Vector configFiles;//Deve conter os nomes dos ficheiros .config no diretorio especificado ordenados em ordem alfabetica

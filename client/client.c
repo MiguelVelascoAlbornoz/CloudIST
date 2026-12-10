@@ -15,19 +15,12 @@
 void run_commands(int,Client*);
 
 
-volatile sig_atomic_t g_req_fd = -1;   // Para saber a quem mandar a mensagem de deconectar em caso de signal
-void SIGUSR1_signal(int s)
-{
+
+volatile sig_atomic_t g_timeout = 0;
+
+void SIGUSR1_signal(int s) {
     (void)s;
-    static const char msg[] = "Execução terminada por ordem do servidor (TIMEOUT)\n";
-    write(2, msg, sizeof(msg) - 1);
-    if (g_req_fd >= 0)
-    {
-        char req = DISCONNECT_OP_CODE;
-        write(g_req_fd, &req, sizeof (char));
-    }
-    _exit(1);
-    //NA verdade nao vale a pena fazer muito mais pois exit vai fechar os files descriptors o qual fara o server desconectar o cliente automaticamente
+    g_timeout = 1;
 }
 
 
@@ -113,7 +106,6 @@ int main()
         if (cloudIst_connect(req_pipe_path, resp_pipe_path, register_pipe_path,&client)) {
             return 1;
         }
-        g_req_fd = client.req_fd;
         run_commands(input_fd,&client);
 
         int ret = 0;
@@ -146,6 +138,11 @@ void run_commands(int fd,Client* client) {
         }
 
     while (1) {
+        if (g_timeout)
+        {
+            fprintf(stderr, "Execução terminada por ordem do servidor (TIMEOUT)\n");
+            break;
+        }
         if (fd == STDIN_FILENO) {
             printf("> ");
             fflush(stdout);
@@ -153,7 +150,7 @@ void run_commands(int fd,Client* client) {
 
         ParsedCommand cmd = {0};
         parse_cmd(fd, &cmd);
-
+        if (g_timeout) {break;}
         if (cmd.type == EOC)
             break;
         

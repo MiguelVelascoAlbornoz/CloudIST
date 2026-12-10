@@ -297,6 +297,7 @@ void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 
 void spawn_vm_child(VM *vm, const char* executionPath,const char* execDir,const char* limit) {
 	(void)vm;
+	(void)limit;
 
 	struct rlimit lim;
 	if (chdir(executionPath) != 0) _exit(126);

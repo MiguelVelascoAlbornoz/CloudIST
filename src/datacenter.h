@@ -104,7 +104,7 @@ int waitForClientMessage(Client* client);
  * Abrem-se os files descriptores de resposta e request com o cliente
  * @param client Cliente que fica inicializado quando a conecção é realizada
  */
-void waitForConnection(DataCenter* dc,Resources* res,Client* client);
+void waitForConnection(DataCenter* dc,Client* client);
 /**
  * Initializes a Data Center.
  *
