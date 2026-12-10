@@ -87,15 +87,12 @@ int main(int argc, char **argv){
 	dc.localCoresCount = localCoresCount;
 	dc.fifoPath = fifoPath;
 	dc.maxClients = maxClients;
-	if(datacenter_configure(&dc, servers, &resources) != 0){
+	if (datacenter_configure(&dc, servers, &resources) != 0){
 		fprintf(stderr, "Failed to configure Data Center.\n");
 		return 1;
 	}
 
-
-
-	while (1)
-	{
+	while (1) {
 		Client client = {-1,-1,0,-1,-1};
 		waitForConnection(&dc,&resources,&client); //Esperar ate obter algum cliente
 		if (client.connected )putClient(&dc.clientsBuffer,&client); //Meter o cliente no buffer para ser depois atendido por um thread qualquer
