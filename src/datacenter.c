@@ -42,9 +42,11 @@ void closeSession(DataCenter* dc, Client*client)
   pthread_mutex_lock(&dc->lock);
   for (size_t i = 0; i < dc->num_reservations; i++) {
     Reservation *res = dc->reservations[i];
-    if (res->client.id == client->id && res->state == RES_STATE_PENDING) {
-      reservation_destroy(dc, res);
-      break;
+    if (res->client.id == client->id) {
+      if (  res->state == RES_STATE_PENDING) reservation_destroy(dc, res);
+      res->client.connected = 0;
+      res->client.req_fd = -1;
+      res->client.resp_fd = -1; //Assim a reserva sabe que o cliente morreu e nao envia o signal
     }
   }
   pthread_mutex_unlock(&dc->lock);
@@ -103,32 +105,22 @@ void waitForConnection(DataCenter* dc,Resources* res,Client* client)
     decodeConnectionRequest(buffer+1 /*Tirar o opcode*/,req_pipe_path,resp_pipe_path,&client_id,&pid);
     //Uma vez a mensagem foi interpretada obtemos os files descriptors do cliente
     //Entanto isto, o cliente fica a espera do server fazer open a ambos fd
-    int req_fd = open(req_pipe_path, O_RDONLY);
+    int req_fd = open(req_pipe_path, O_RDONLY | O_CLOEXEC);
     if (req_fd < 0) continue;
 
-    int resp_fd = open(resp_pipe_path, O_WRONLY);
+    int resp_fd = open(resp_pipe_path, O_WRONLY |  O_CLOEXEC);
     if (resp_fd < 0)
     {
       close(req_fd);
       continue;
     }
-    //Agora o cliente fica a espera do server mandar uma resposta
-    //Agora manda-se a resposta
-    char response[CONNECT_RESPONSE_SIZE];
-    encodeConnectionResponse(response,0,dc->num_servers,res->ram,res->disk,res->cpu);
-    if (write_all(resp_fd,response,CONNECT_RESPONSE_SIZE) != 1)
-    {
-      close(resp_fd);
-      close(req_fd);
-      //Se o write falhar o read do cliente devolve 0
-      continue;
-    }
-    //Podemos liberar ao server
+
+    //Não se manda resposta nenhum pois podem nao haver threads diposniveis, então o server agora fica a espera
 
     client->req_fd = req_fd;
     client->resp_fd = resp_fd;
     client->id = client_id;
-    client->connected = 1;
+    client->connected = 0;
     client->pid = pid;
 
     return;
@@ -157,6 +149,7 @@ void datacenter_destroy(DataCenter *dc) {
       pthread_join(*(pthread_t*)getAtVector(&dc->clientsWorkers, i), NULL);
     destroyVector(&dc->clientsWorkers);   // pone data = NULL
   }
+  if (dc->clientsBuffer.onlineClients.data) destroyVector(&dc->clientsBuffer.onlineClients);
   destroyLinkedList(&dc->clientsBuffer.clientsQueue);
   pthread_mutex_destroy(&dc->threadCreationMutex);
   pthread_mutex_destroy(&dc->lock);
@@ -214,7 +207,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
 
     return 1;
   }
-  dc->registerFd = open(dc->fifoPath, O_RDWR); //Nao fica bloquiado
+  dc->registerFd = open(dc->fifoPath, O_RDWR | O_CLOEXEC); //Nao fica bloquiado
   if (dc->registerFd < 0)
   {
     fprintf(stderr, "Erro na abertura do fifo.\n");
@@ -283,6 +276,7 @@ int datacenter_configure(DataCenter *dc, size_t num_servers, Resources *resource
   }
   dc->clientsBuffer.shouldClose =0;
   initLinkedList(&dc->clientsBuffer.clientsQueue,sizeof(Client));
+  initVector(&dc->clientsBuffer.onlineClients,sizeof(Client));
   if (!reserveVector(&dc->clientsWorkers,sizeof(pthread_t),dc->maxClients))
   {
     fprintf(stderr,"Erro na criação do vector de threads\n");

@@ -137,6 +137,11 @@ void closeClientsBuffer(ClientsBuffer* buffer)
 	pthread_mutex_lock(&buffer->lock);
 		buffer->shouldClose=1;
 		pthread_cond_broadcast(&buffer->canGetItem);
+	for (Node* n = buffer->clientsQueue.start; n; n = n->next) { //Os clientes estão a espera e os seus files descriptors ja estão abertos
+		Client* c = n->data;
+		close(c->req_fd);
+		close(c->resp_fd);
+	}
 	destroyLinkedList(&buffer->clientsQueue);
 	pthread_mutex_unlock(&buffer->lock);
 }
@@ -253,7 +258,7 @@ void vm_release(VM *vm) {
 void reservation_destroy(DataCenter *dc, Reservation *reservation) {
 	// Free every VM belonging to the reservation.
 	char resPath[MAX_PATH_SIZE];
-	int n = snprintf(resPath, sizeof(resPath), "%s%s", CLOUDIST_ROOT, reservation->id);
+	int n = snprintf(resPath, sizeof(resPath), "%s/%s", CLOUDIST_ROOT, reservation->id);
 	if (n > 0 && (size_t)n < sizeof(resPath) && path_exists(resPath)) {
 		if (!removeDir(resPath))
 			fprintf(stderr, "Failed to remove directory \"%s\".\n", resPath);
@@ -412,7 +417,7 @@ void sendSignalToReservation(Reservation *res)
 		res->killPhase = TERM_SENT;
 		sig = SIGTERM;
 		res->maxTime += 2;
-		kill(res->client.pid, SIGUSR1);
+		if (res->client.connected) kill(res->client.pid, SIGUSR1);
 	} else
 	{
 		sig = SIGKILL;
@@ -596,7 +601,7 @@ int initializeVmDirectories(VM *vmInReservation, const char* reservationID)
 {
 
 	char* path = vmInReservation->path;
-	int n = snprintf(path, MAX_PATH_SIZE,  "%s%s/%s", CLOUDIST_ROOT,reservationID, vmInReservation->id);
+	int n = snprintf(path, MAX_PATH_SIZE,  "%s/%s/%s", CLOUDIST_ROOT,reservationID, vmInReservation->id);
 	if (n < 0 || (size_t)n >= MAX_PATH_SIZE) {
 		//PATH a junção forma um nome demasiado longo
 		fprintf(stderr, "Nomes das resservas demasiado longos como para criar um path.\n");

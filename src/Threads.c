@@ -191,6 +191,18 @@ void* clientWorker(void* arg) {
 	DataCenter* dc = arg;
 	Client c;
 	while (getClient(&dc->clientsBuffer, &c)) {
+		//Agora que o cliente esta a ser gerido por um thread anuncia-se ao cliente que ficopu conectado
+		char response[CONNECT_RESPONSE_SIZE];
+		pthread_mutex_lock(&dc->lock);
+		encodeConnectionResponse(response,0,dc->num_servers,dc->servers[0].total.ram,dc->servers[0].total.disk,dc->servers[0].total.cpu); //Todos os servers tem a mesma capacidade de recursos então nao tem problema
+		pthread_mutex_unlock(&dc->lock);
+		if (write_all(c.resp_fd, response, sizeof(response)) <0){
+			close(c.resp_fd);
+			close(c.req_fd);
+			//Se o write falhar o read do cliente devolve 0
+			continue;
+		}
+		c.connected = 1;
 		while (c.connected) { //Ciclo de esperar a mensagem e processar ate o cliente solicitar o fecho
 			int op = waitForClientMessage(&c);
 			processClientMessage(dc, &c, op); //Quando o cliente fica desconectado simplesmente passa-se a esperar o proximo cliente

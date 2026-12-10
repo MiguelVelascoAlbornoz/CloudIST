@@ -44,6 +44,7 @@ typedef struct
 	//O thread consumidor deve ficar dormido ate o produtor meter algum elemento na lista se a lista estiver vazia.
 	pthread_cond_t  canGetItem;
 	int shouldClose;
+	Vector onlineClients;
 } ClientsBuffer;
 
 

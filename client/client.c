@@ -27,6 +27,7 @@ void SIGUSR1_signal(int s)
         write(g_req_fd, &req, sizeof (char));
     }
     _exit(1);
+    //NA verdade nao vale a pena fazer muito mais pois exit vai fechar os files descriptors o qual fara o server desconectar o cliente automaticamente
 }
 
 
@@ -62,6 +63,10 @@ int main()
         sigemptyset(&sa.sa_mask);          // não bloquiar outros signals durante o handler
         sa.sa_flags = 0;                   // read devolve -1 com eintr
         sigaction(SIGUSR1, &sa, NULL);
+        //Ignorar sigpipe
+        sa.sa_handler = SIG_IGN;
+        sigemptyset(&sa.sa_mask);
+        sigaction(SIGPIPE, &sa, NULL);
         //stdin by default
         int input_fd = STDIN_FILENO;
         unsigned int client_id;
