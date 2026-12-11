@@ -9,7 +9,7 @@ build\*
 proj-so.zip
 ClientCWD/*
 *.xml
-input/*
+Projeto/Tests/input/*
 input\*
 # Executable 
 cloudIST
